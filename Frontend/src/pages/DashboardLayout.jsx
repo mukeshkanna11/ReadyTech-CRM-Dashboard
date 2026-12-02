@@ -45,6 +45,7 @@ import {
   timeAgo,
 } from "../services/profileService";
 import { Zap } from "lucide-react";
+import ThemeSelector from "../components/ThemeSelector";
 /* =========================================================
    DASHBOARD LAYOUT
 ========================================================= */
@@ -462,7 +463,7 @@ function Topbar({ onMenu }) {
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 z-50 w-56 mt-3 overflow-hidden border shadow-xl rounded-2xl border-slate-200/70 bg-white/90 shadow-slate-900/10 backdrop-blur-xl">
+              <div className="absolute right-0 z-50 w-64 mt-3 overflow-hidden border shadow-xl rounded-2xl border-slate-200/70 bg-white/90 shadow-slate-900/10 backdrop-blur-xl">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100">
                   {avatar("w-10 h-10")}
                   <div className="min-w-0 leading-tight">
@@ -473,6 +474,11 @@ function Topbar({ onMenu }) {
                 <div className="p-1.5">
                   <DropdownItem icon={User} label="My Profile" onClick={() => { setProfileOpen(false); navigate("/profile"); }} />
                   <DropdownItem icon={Settings} label="Settings" onClick={() => { setProfileOpen(false); navigate("/settings"); }} />
+                  <div className="h-px my-1 bg-slate-100" />
+                  <div className="px-2 py-1.5">
+                    <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</p>
+                    <ThemeSelector compact />
+                  </div>
                   <div className="h-px my-1 bg-slate-100" />
                   <DropdownItem icon={LogOut} label="Logout" danger onClick={logout} />
                 </div>

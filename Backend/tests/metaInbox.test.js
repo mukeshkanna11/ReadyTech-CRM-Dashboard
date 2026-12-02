@@ -715,3 +715,34 @@ test("Instagram connect never replaces the workspace's Messenger Page; cancel re
   await metaCtl.handleMetaOAuthCallback({ query: { error: "access_denied", error_description: "Permissions error", state } }, { redirect: (u) => (redirect = u) });
   assert.match(redirect, /\/integrations\/instagram\?connected=0&message=Instagram\+connection\+was\+cancelled/);
 });
+
+test("mobile app flows (return=app) come back to the app link; website flows unchanged", async () => {
+  const metaCtl = await import("../controllers/meta.controller.js");
+  const APP = "mobileapplication://integrations?";
+  let redirect = null;
+  const go = (query) => metaCtl.handleMetaOAuthCallback({ query }, { redirect: (u) => (redirect = u) });
+
+  // Facebook Login started in the app (Instagram via Page) → cancel lands in the app
+  const appState = meta.createOAuthState("u1", { ig: true, app: true });
+  await go({ error: "access_denied", state: appState });
+  assert.ok(redirect.startsWith(APP), redirect);
+  const q = new URL(redirect).searchParams;
+  assert.equal(q.get("provider"), "instagram");
+  assert.equal(q.get("connected"), "0");
+
+  // Meta (WhatsApp/Messenger) page flow from the app
+  await go({ error: "access_denied", state: meta.createOAuthState("u1", { app: true }) });
+  assert.equal(new URL(redirect).searchParams.get("provider"), "meta");
+
+  // Website state → website, and a forged app flag (wrong key) → website
+  await go({ error: "access_denied", state: meta.createOAuthState("u1", { ig: true }) });
+  assert.match(redirect, /\/integrations\/instagram\?connected=0/);
+  const jwt = (await import("jsonwebtoken")).default;
+  await go({ error: "access_denied", state: jwt.sign({ purpose: "meta_oauth", uid: "u1", app: true }, "other-secret") });
+  assert.match(redirect, /^https?:\/\/[^?]+\/integrations\/meta\?connected=0/);
+
+  // Direct Instagram Login callback (cancel) from the app
+  await metaCtl.handleInstagramOAuthCallback({ query: { error: "access_denied", state: appState } }, { redirect: (u) => (redirect = u) });
+  assert.ok(redirect.startsWith(APP));
+  assert.equal(new URL(redirect).searchParams.get("provider"), "instagram");
+});

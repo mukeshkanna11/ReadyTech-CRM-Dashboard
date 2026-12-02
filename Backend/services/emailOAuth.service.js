@@ -125,13 +125,13 @@ const STATE_PURPOSE = "email-oauth";
 
 /* `extraScopes` is only passed by the (feature-flagged) "Enable inbox sync"
    flow; every other connection requests exactly PROVIDERS[provider].scope. */
-export const buildAuthUrl = ({ provider, userId, workspaceId, loginHint, returnOrigin, extraScopes }) => {
+export const buildAuthUrl = ({ provider, userId, workspaceId, loginHint, returnOrigin, extraScopes, app = false }) => {
   const p = PROVIDERS[provider];
   const extra = (extraScopes || []).filter(Boolean);
   const state = jwt.sign(
     {
       purpose: STATE_PURPOSE, provider, uid: String(userId), ws: String(workspaceId), nonce: crypto.randomBytes(12).toString("hex"),
-      ...(returnOrigin && { ret: returnOrigin }), ...(extra.length && { inbox: true }),
+      ...(returnOrigin && { ret: returnOrigin }), ...(extra.length && { inbox: true }), ...(app && { app: true }),
     },
     process.env.JWT_SECRET,
     { expiresIn: "10m" }

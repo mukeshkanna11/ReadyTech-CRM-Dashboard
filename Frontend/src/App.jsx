@@ -77,6 +77,7 @@ const InstagramInbox = lazy(() => import("./pages/Integrations/InstagramInbox"))
 const EmailIntegration = lazy(() => import("./pages/Integrations/EmailIntegration"));
 const ShopifyIntegration = lazy(() => import("./pages/Integrations/ShopifyIntegration"));
 const ShopifyReturn = lazy(() => import("./pages/Integrations/ShopifyReturn"));
+const WhatsAppMobileSignup = lazy(() => import("./pages/Integrations/WhatsAppMobileSignup"));
 
 /* Public Legal Pages (no authentication required) */
 const PrivacyPolicy = lazy(() =>
@@ -121,6 +122,9 @@ export default function App() {
 
           {/* Shopify redirects land here (public); finishing still needs the admin's login */}
           <Route path="/shopify/return" element={<ShopifyReturn />} />
+
+          {/* WhatsApp Embedded Signup hand-off for the mobile app (public; returns to the app) */}
+          <Route path="/whatsapp/mobile-signup" element={<WhatsAppMobileSignup />} />
 
           {/* ================= PROTECTED AREA ================= */}
           <Route

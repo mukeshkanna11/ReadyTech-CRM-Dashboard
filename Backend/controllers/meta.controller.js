@@ -23,6 +23,7 @@ import {
 } from "../services/meta/instagramLogin.service.js";
 import { usesPlatformCredentials } from "../utils/workspaceContext.js";
 import { processWebhookPayload as processInstagramWebhook } from "../services/meta/instagram.service.js";
+import { wantsAppReturn, stateWantsApp, appRedirect } from "../utils/appReturn.js";
 
 /* =========================================================
    Frontend page that shows the connection result
@@ -37,6 +38,10 @@ const clientRedirect = (params, page = "meta") => {
 
   return `${base}/integrations/${page}?${query}`;
 };
+
+/* Flow started from the mobile app (flag inside the signed state) → app link */
+const callbackRedirect = (state, params, page) =>
+  stateWantsApp(state, process.env.JWT_SECRET, "meta_oauth") ? appRedirect(page, params) : clientRedirect(params, page);
 
 /* =========================================================
    SETUP CHECKLIST — derived only from stored state (no Graph calls).
@@ -161,21 +166,21 @@ export const getInstagramOAuthUrl = async (req, res) => {
       message: `Instagram Login is not configured on the server. Missing: ${missing.join(", ")}`,
     });
   }
-  res.json({ success: true, data: { url: buildInstagramAuthUrl(createOAuthState(req.user._id)) } });
+  res.json({ success: true, data: { url: buildInstagramAuthUrl(createOAuthState(req.user._id, { app: wantsAppReturn(req) })) } });
 };
 
 export const handleInstagramOAuthCallback = async (req, res) => {
   const { code, state, error_description: desc, error } = req.query;
   if (error || !code) {
-    return res.redirect(clientRedirect({ connected: "0", message: desc || error || "Instagram authorization was cancelled" }, "instagram"));
+    return res.redirect(callbackRedirect(state, { connected: "0", message: desc || error || "Instagram authorization was cancelled" }, "instagram"));
   }
   try {
     const { uid } = verifyOAuthState(state);
     await completeInstagramConnection({ code, userId: uid });
-    return res.redirect(clientRedirect({ connected: "1" }, "instagram"));
+    return res.redirect(callbackRedirect(state, { connected: "1" }, "instagram"));
   } catch (err) {
     console.error("Instagram OAuth callback error:", err.message);
-    return res.redirect(clientRedirect({ connected: "0", message: err.message || "Instagram connection failed" }, "instagram"));
+    return res.redirect(callbackRedirect(state, { connected: "0", message: err.message || "Instagram connection failed" }, "instagram"));
   }
 };
 
@@ -248,7 +253,7 @@ export const getMetaOAuthUrl = async (req, res) => {
     }
 
     // ?for=instagram: Instagram Inbox → Connect (Page-linked Instagram)
-    const state = createOAuthState(req.user._id, { ig: req.query?.for === "instagram" });
+    const state = createOAuthState(req.user._id, { ig: req.query?.for === "instagram", app: wantsAppReturn(req) });
 
     res.json({
       success: true,
@@ -281,7 +286,7 @@ export const handleMetaOAuthCallback = async (req, res) => {
 
   if (error || !code) {
     return res.redirect(
-      clientRedirect({
+      callbackRedirect(state, {
         connected: "0",
         message: ig && error === "access_denied"
           ? "Instagram connection was cancelled. Press Connect Instagram to try again."
@@ -295,12 +300,12 @@ export const handleMetaOAuthCallback = async (req, res) => {
 
     await completeConnection({ code, userId: uid, enableInstagram: ig });
 
-    return res.redirect(clientRedirect({ connected: "1" }, page));
+    return res.redirect(callbackRedirect(state, { connected: "1" }, page));
   } catch (err) {
     console.error("Meta OAuth callback error:", err.message);
 
     return res.redirect(
-      clientRedirect({
+      callbackRedirect(state, {
         connected: "0",
         message: err.message || "Meta connection failed",
       }, page)

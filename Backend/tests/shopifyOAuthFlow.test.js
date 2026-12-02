@@ -304,3 +304,54 @@ test("cancelled approval and invalid domain return clear errors", async () => {
     assert.match((await invalid.json()).message, /myshopify\.com/);
   });
 });
+
+/* ---------------- mobile app return (?return=app) ---------------- */
+const APP_LINK = "mobileapplication://integrations";
+
+test("app flow: callback returns to the app link; only the same admin's session can finish, once", async () => {
+  await quiet(async () => {
+    const start = await call("/oauth/url?shop=acme&return=app", WS_A);
+    const authorizeUrl = (await start.json()).data.url;
+    const cb = await origFetch(shopifyApproves(authorizeUrl, "c-app"), { redirect: "manual" });
+    assert.equal(cb.status, 302);
+    const loc = cb.headers.get("location");
+    assert.ok(loc.startsWith(`${APP_LINK}?`), loc);
+    const back = new URL(loc);
+    assert.equal(back.searchParams.get("provider"), "shopify");
+    assert.equal(back.searchParams.get("shop"), SHOP);
+    assert.doesNotMatch(loc, /shpat|code=/); // no token or Shopify code in the link
+    const id = back.searchParams.get("complete");
+    assert.match(id, /^[a-f0-9]{48}$/);
+
+    // Intercepted link is useless to another workspace's admin
+    const other = await call("/oauth/complete", WS_B, { method: "POST", body: JSON.stringify({ id }) });
+    assert.equal(other.status, 403);
+
+    const finish = await call("/oauth/complete", WS_A, { method: "POST", body: JSON.stringify({ id }) });
+    assert.equal(finish.status, 200);
+    const replay = await call("/oauth/complete", WS_A, { method: "POST", body: JSON.stringify({ id }) });
+    assert.equal(replay.status, 410);
+  });
+});
+
+test("app flow: cancelled approval returns to the app; forged or website states keep the website redirect", async () => {
+  await quiet(async () => {
+    const start = await call("/oauth/url?shop=acme&return=app", WS_A);
+    const state = new URL((await start.json()).data.url).searchParams.get("state");
+    const cancelled = await origFetch(`${api}/oauth/callback?error=access_denied&shop=${SHOP}&state=${encodeURIComponent(state)}`, { redirect: "manual" });
+    const loc = cancelled.headers.get("location");
+    assert.ok(loc.startsWith(`${APP_LINK}?`), loc);
+    assert.equal(new URL(loc).searchParams.get("connected"), "0");
+
+    // app flag signed with another key → website
+    const forged = jwt.sign({ purpose: "shopify-oauth", shop: SHOP, uid: String(WS_A), ws: String(WS_A), nonce: "x", app: true }, "not-the-state-secret-0123456789abcdef");
+    const f = await origFetch(`${api}/oauth/callback?error=access_denied&shop=${SHOP}&state=${forged}`, { redirect: "manual" });
+    assert.ok(f.headers.get("location").startsWith("https://crm.test/shopify/return?"));
+
+    // website flow (no return=app) is unchanged
+    const web = await call("/oauth/url?shop=acme", WS_A);
+    const webState = new URL((await web.json()).data.url).searchParams.get("state");
+    const w = await origFetch(`${api}/oauth/callback?error=access_denied&shop=${SHOP}&state=${encodeURIComponent(webState)}`, { redirect: "manual" });
+    assert.ok(w.headers.get("location").startsWith("https://crm.test/shopify/return?"));
+  });
+});

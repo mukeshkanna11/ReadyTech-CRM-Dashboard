@@ -9,6 +9,7 @@ import User from "../models/User.js";
 import Client from "../models/Client.js";
 import { sendLeadEmail } from "../services/email.service.js";
 import mailboxRoutes from "./mailbox.routes.js";
+import { wantsAppReturn, stateWantsApp, appRedirect } from "../utils/appReturn.js";
 import { inboxSyncEnabled, READ_SCOPES, startInitialSync } from "../services/mail/gmailSync.service.js";
 import {
   PROVIDERS, missingConfig, buildAuthUrl, verifyState, completeConnection,
@@ -102,7 +103,7 @@ router.get("/oauth/:provider/url", auth, role("admin"), (req, res) => {
     return res.status(400).json({ success: false, code: "INBOX_SYNC_UNAVAILABLE", message: "Inbox sync isn't available for this mailbox yet." });
   }
   res.json({ success: true, data: { url: buildAuthUrl({
-    provider, userId: req.user._id, workspaceId: req.workspace, returnOrigin: appOrigin(req.get("origin")),
+    provider, userId: req.user._id, workspaceId: req.workspace, returnOrigin: appOrigin(req.get("origin")), app: wantsAppReturn(req),
     ...(wantsInbox && { extraScopes: READ_SCOPES[provider] }),
     loginHint: EMAIL_RE.test(String(req.query.email || "")) ? String(req.query.email).trim() : undefined,
   }) } });
@@ -114,10 +115,13 @@ router.get("/oauth/:provider/callback", async (req, res) => {
   const { code, state, error, error_description: desc } = req.query;
   if (PROVIDERS[provider]?.kind !== "oauth") return res.redirect(clientRedirect({ connected: "0", message: "Unknown provider" }));
   const origin = stateOrigin(state, provider);
+  // Started from the mobile app → back to the app, otherwise the website (unchanged)
+  const toApp = stateWantsApp(state, process.env.JWT_SECRET, "email-oauth");
+  const back = (params, o) => (toApp ? appRedirect("email", params) : clientRedirect(params, o));
   if (error || !code) {
     console.warn(`Email OAuth (${provider}) provider error: ${error || "no authorization code returned"} ${desc || ""}`);
     const message = error === "access_denied" ? "Sign-in was cancelled or permission wasn't granted." : friendlyError(new Error(String(desc || error || "")));
-    return res.redirect(clientRedirect({ connected: "0", message }, origin));
+    return res.redirect(back({ connected: "0", message }, origin));
   }
 
   try {
@@ -134,10 +138,10 @@ router.get("/oauth/:provider/callback", async (req, res) => {
     });
     // Inbox sync requested: report whether read access was granted and start the first sync
     const inbox = s.inbox ? await startInitialSync(s.ws, provider, email).catch(() => ({ granted: false })) : null;
-    return res.redirect(clientRedirect({ connected: "1", email, ...(inbox && { inbox: inbox.granted ? "1" : "0" }) }, origin));
+    return res.redirect(back({ connected: "1", email, ...(inbox && { inbox: inbox.granted ? "1" : "0" }) }, origin));
   } catch (err) {
     console.error(`Email OAuth (${provider}) callback failed:`, err.message);
-    return res.redirect(clientRedirect({ connected: "0", message: friendlyError(err).slice(0, 200) }, origin));
+    return res.redirect(back({ connected: "0", message: friendlyError(err).slice(0, 200) }, origin));
   }
 });
 

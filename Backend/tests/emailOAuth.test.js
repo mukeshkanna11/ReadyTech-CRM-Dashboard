@@ -574,3 +574,34 @@ test("Gmail send with the Gmail API disabled keeps the account connected", async
   await assert.rejects(svc.sendViaConnectedAccount(WS_A, { to: "x@y.com", subject: "s", message: "m" }), /API disabled/);
   assert.equal(store.get(WS_A).status, "connected");
 });
+
+test("mobile app flow (app=true) returns to the app link; tokens never in the link; website unchanged", async () => {
+  mockFetch({
+    "oauth2.googleapis.com/token": () => json(200, { access_token: "AT1", refresh_token: "RT1", expires_in: 3600 }),
+    userinfo: () => json(200, { email: "Owner@A.com" }),
+  });
+  const cb = handler("get", "/oauth/:provider/callback");
+  const appState = new URL(svc.buildAuthUrl({ provider: "google", userId: ADMIN_A, workspaceId: WS_A, app: true })).searchParams.get("state");
+  let r = res();
+  await cb({ params: { provider: "google" }, query: { code: "c", state: appState } }, r);
+  assert.ok(r.redirectUrl.startsWith("mobileapplication://integrations?"), r.redirectUrl);
+  const q = new URL(r.redirectUrl).searchParams;
+  assert.equal(q.get("provider"), "email");
+  assert.equal(q.get("connected"), "1");
+  assert.doesNotMatch(r.redirectUrl, /AT1|RT1/);
+
+  // cancelled in the app flow → app link with the error
+  r = res();
+  await cb({ params: { provider: "google" }, query: { error: "access_denied", state: appState } }, r);
+  assert.ok(r.redirectUrl.startsWith("mobileapplication://integrations?"));
+  assert.equal(new URL(r.redirectUrl).searchParams.get("connected"), "0");
+
+  // website flow and tampered state stay on the website
+  const webState = new URL(svc.buildAuthUrl({ provider: "google", userId: ADMIN_A, workspaceId: WS_A })).searchParams.get("state");
+  r = res();
+  await cb({ params: { provider: "google" }, query: { error: "access_denied", state: webState } }, r);
+  assert.match(r.redirectUrl, /^https?:\/\/[^?]+\/integrations\/email\?connected=0/);
+  r = res();
+  await cb({ params: { provider: "google" }, query: { code: "c", state: "bad" } }, r);
+  assert.match(r.redirectUrl, /^https?:\/\/[^?]+\/integrations\/email\?/);
+});

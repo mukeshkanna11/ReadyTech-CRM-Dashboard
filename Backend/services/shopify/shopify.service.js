@@ -10,6 +10,7 @@ import ShopifyInstallState from "../../models/ShopifyInstallState.js";
 import ShopifyInstallation from "../../models/ShopifyInstallation.js";
 import AuditLog from "../../models/AuditLog.js";
 import { runWithWorkspace } from "../../utils/workspaceContext.js";
+import { stateWantsApp } from "../../utils/appReturn.js";
 import { encrypt, decrypt } from "./crypto.js";
 import {
   INBOX_TOPICS, toSubscriptionTopic, recordEvent, redactCustomer, countCustomerEvents, deleteShopEvents,
@@ -111,11 +112,11 @@ export const installUrl = () => {
 
 const sha256 = (v) => crypto.createHash("sha256").update(String(v)).digest("hex");
 
-export const buildAuthUrl = ({ shop, userId, workspaceId, nonce }) => {
+export const buildAuthUrl = ({ shop, userId, workspaceId, nonce, app = false }) => {
   const secret = stateSecret();
   if (!secret) throw new Error("SHOPIFY_STATE_SECRET is not configured");
   const state = jwt.sign(
-    { purpose: STATE_PURPOSE, shop, uid: String(userId), ws: String(workspaceId), nonce },
+    { purpose: STATE_PURPOSE, shop, uid: String(userId), ws: String(workspaceId), nonce, ...(app && { app: true }) },
     secret,
     { expiresIn: Math.floor(STATE_TTL_MS / 1000) }
   );
@@ -140,7 +141,7 @@ export const verifyState = (state, shop) => {
 };
 
 /* GET /oauth/url: records a single-use attempt for this admin + workspace + shop */
-export const startOAuth = async ({ shop, userId, workspaceId }) => {
+export const startOAuth = async ({ shop, userId, workspaceId, app = false }) => {
   const nonce = crypto.randomBytes(24).toString("hex");
   await ShopifyOAuthState.create({
     workspace: workspaceId,
@@ -149,8 +150,11 @@ export const startOAuth = async ({ shop, userId, workspaceId }) => {
     nonceHash: sha256(nonce),
     expiresAt: new Date(Date.now() + STATE_TTL_MS),
   });
-  return buildAuthUrl({ shop, userId, workspaceId, nonce });
+  return buildAuthUrl({ shop, userId, workspaceId, nonce, app });
 };
+
+/* Callback routing only (signed by the state secret; expiry ignored) */
+export const stateRequestsApp = (state) => stateWantsApp(state, stateSecret(), STATE_PURPOSE);
 
 /* OAuth callback (HMAC + signed state already verified): consumes the state
    once and parks the code. Returns a one-time completion id that only the

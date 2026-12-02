@@ -21,17 +21,12 @@ import {
   BadgeCheck
 } from "lucide-react";
 
-import { applyTheme, getTheme } from "../services/theme";
+import ThemeSelector from "../components/ThemeSelector";
 import API from "../services/api";
 
 const NOTIF_LABELS = { email: "Email notifications", push: "Push notifications", securityAlerts: "Security alerts" };
 
 export default function SettingsPage() {
-  const [darkMode, setDarkMode] = useState(() => getTheme() === "dark");
-  const toggleTheme = (on) => {
-    const value = typeof on === "function" ? on(darkMode) : on;
-    setDarkMode(applyTheme(value ? "dark" : "light") === "dark");
-  };
 
   /* Notifications — workspace preferences persisted on the backend */
   const [notif, setNotif] = useState(null);
@@ -402,15 +397,16 @@ export default function SettingsPage() {
     </CardSection>
 
     <CardSection title="Appearance">
-      <SettingToggle
-        title="Dark Mode"
-        desc="Reduce eye strain at night"
-        toggleValue={darkMode}
-        setToggle={toggleTheme}
-        icon={<Moon size={18} />}
-        iconOn={<Moon size={16} />}
-        iconOff={<Sun size={16} />}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Moon size={18} className="text-indigo-600" />
+          <div>
+            <p className="font-semibold text-slate-800 dark:text-white">Theme</p>
+            <p className="text-sm text-slate-500">Light, Dark, or follow your system setting</p>
+          </div>
+        </div>
+        <div className="sm:w-80"><ThemeSelector /></div>
+      </div>
     </CardSection>
 
     <CardSection title="Security">

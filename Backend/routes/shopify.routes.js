@@ -6,7 +6,7 @@ import User from "../models/User.js";
 import {
   missingConfig, missingOAuthConfig, installUrl, normalizeShop, startOAuth, verifyState, verifyCallbackHmac,
   verifyWebhookHmac, claimCallback, finishOAuth,
-  INSTALL_COOKIE, freshTimestamp, isInstallState, startInstall, completeInstall, linkInstallation, getStatus, disconnect, handleWebhook, refreshWebhooks, missingScopes,
+  INSTALL_COOKIE, freshTimestamp, stateRequestsApp, isInstallState, startInstall, completeInstall, linkInstallation, getStatus, disconnect, handleWebhook, refreshWebhooks, missingScopes,
 } from "../services/shopify/shopify.service.js";
 import { inboxSummary, retryDeadEvent, listEvents } from "../services/shopify/inbox.service.js";
 import { orderSummary } from "../services/shopify/orderSync.service.js";
@@ -14,6 +14,7 @@ import {
   listLocations, reconcileSavedLocation, saveInventorySettings, scanVariants, syncInventory, inventorySummary, inventoryPreview,
 } from "../services/shopify/inventorySync.service.js";
 import ShopifyConnection from "../models/ShopifyConnection.js";
+import { wantsAppReturn, appRedirect } from "../utils/appReturn.js";
 
 const router = express.Router();
 
@@ -63,7 +64,7 @@ router.get("/oauth/url", auth, role("admin"), async (req, res) => {
   const shop = normalizeShop(req.query.shop);
   if (!shop) return res.status(422).json({ success: false, message: "Enter your store's myshopify.com address, e.g. your-store.myshopify.com" });
   try {
-    res.json({ success: true, data: { url: await startOAuth({ shop, userId: req.user._id, workspaceId: req.workspace }) } });
+    res.json({ success: true, data: { url: await startOAuth({ shop, userId: req.user._id, workspaceId: req.workspace, app: wantsAppReturn(req) }) } });
   } catch (error) {
     console.error("Shopify OAuth start error:", error.message);
     res.status(500).json({ success: false, message: "Couldn't start the Shopify connection. Please try again." });
@@ -109,6 +110,11 @@ router.get("/install", async (req, res) => {
 router.get("/oauth/callback", async (req, res) => {
   const params = new URL(req.originalUrl, "http://localhost").searchParams;
   const shop = normalizeShop(params.get("shop"));
+  // Connect started in the mobile app → its result goes back to the app. The
+  // complete id is single-use and only the initiating admin's session
+  // (same user + workspace) can redeem it via POST /oauth/complete.
+  const toApp = stateRequestsApp(params.get("state"));
+  const back = (p) => (toApp ? appRedirect("shopify", p) : clientRedirect(p));
   try {
     if (missingOAuthConfig().length) throw new Error("Shopify is not configured");
     if (!params.get("code") && params.get("error")) throw new Error("CANCELLED"); // declined / cancelled in Shopify
@@ -134,10 +140,10 @@ router.get("/oauth/callback", async (req, res) => {
     }
 
     const complete = await claimCallback(s, shop, params.get("code"));
-    return res.redirect(clientRedirect({ complete, shop }));
+    return res.redirect(back({ complete, shop }));
   } catch (err) {
     console.error(`Shopify OAuth callback failed (${shop || "invalid shop"}):`, err.message);
-    return res.redirect(clientRedirect({ connected: "0", message: friendlyError(err).slice(0, 200) }));
+    return res.redirect(back({ connected: "0", message: friendlyError(err).slice(0, 200) }));
   }
 });
 

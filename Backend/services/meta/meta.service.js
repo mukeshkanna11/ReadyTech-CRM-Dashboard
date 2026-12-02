@@ -101,12 +101,13 @@ const graphRequest = async (path, params = {}) => {
    OAUTH — STATE (CSRF protection, signed with JWT_SECRET)
 ========================================================= */
 // `ig`: started from Instagram Inbox → Connect (explicit Instagram connect)
-export const createOAuthState = (userId, { ig = false } = {}) =>
+export const createOAuthState = (userId, { ig = false, app = false } = {}) =>
   jwt.sign(
     {
       purpose: STATE_PURPOSE,
       uid: String(userId),
       ...(ig ? { ig: true } : {}),
+      ...(app ? { app: true } : {}), // started from the mobile app
       nonce: crypto.randomBytes(12).toString("hex"),
     },
     process.env.JWT_SECRET,

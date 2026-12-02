@@ -115,7 +115,7 @@ const completeEmbeddedSignup = async (payload) => {
 };
 
 let sdkPromise = null;
-const loadFacebookSdk = (appId, version) => {
+export const loadFacebookSdk = (appId, version) => {
   const init = () => {
     window.FB.init({ appId, autoLogAppEvents: true, xfbml: false, version });
     return window.FB;
@@ -139,7 +139,7 @@ const loadFacebookSdk = (appId, version) => {
   return sdkPromise.then(init);
 };
 
-const isFacebookOrigin = (origin) => {
+export const isFacebookOrigin = (origin) => {
   try {
     const host = new URL(origin).hostname;
     return host === "facebook.com" || host.endsWith(".facebook.com");
