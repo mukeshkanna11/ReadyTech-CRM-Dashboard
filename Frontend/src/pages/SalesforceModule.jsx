@@ -16,16 +16,12 @@ import {
   Target,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import axios from "axios";
+import API from "../services/api";
 import toast from "react-hot-toast";
 
 import LeadsTab from "../components/LeadsTab";
 import OpportunitiesTab from "../components/OpportunitiesTab";
 import ActivitiesTab from "../components/ActivitiesTab";
-
-// Same backend as Leads/Users (services/api.js): never hard-code a host here.
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const tabs = [
   {
@@ -63,116 +59,28 @@ const [openLeadForm, setOpenLeadForm] = useState(false);
 
 
 
-  const [stats, setStats] = useState({
-  totalLeads: 0,
-  totalOpportunities: 0,
-  totalActivities: 0,
-  closedDeals: 0,
-  pendingActivities: 0,
-  revenue: 0,
-
-  newLeads: 0,
-  contacted: 0,
-  qualified: 0,
-  converted: 0,
-  lost: 0,
-
-  activeLeads: 0,
-  winRate: 0,
-});
-
-  const token = localStorage.getItem("token");
+  const [leads, setLeads] = useState([]);
 
   const fetchDashboardStats = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
+      const response = await API.get("/leads");
+      const data =
+        response?.data?.data ||
+        response?.data?.leads ||
+        [];
 
-    const { data } = await axios.get(
-  `${API_URL}/activities/dashboard/stats/summary`,
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
-
-console.log("Dashboard Response:", data);
-
-    const dashboardData =
-      data?.stats ||
-      data?.data ||
-      data ||
-      {};
-
-    const totalLeads = Number(
-      dashboardData.totalLeads || 0
-    );
-
-    const closedDeals = Number(
-      dashboardData.closedDeals || 0
-    );
-
-    const activeLeads =
-      totalLeads - closedDeals;
-
-    const winRate =
-      totalLeads > 0
-        ? (
-            (closedDeals / totalLeads) *
-            100
-          ).toFixed(1)
-        : 0;
-
-    setStats({
-  totalLeads: dashboardData.total || 0,
-
-  totalOpportunities: 0,
-
-  totalActivities: dashboardData.total || 0,
-
-  closedDeals: dashboardData.completed || 0,
-
-  pendingActivities: dashboardData.pending || 0,
-
-  revenue: 0,
-
-  newLeads: dashboardData.total || 0,
-
-  contacted: dashboardData.calls || 0,
-
-  qualified: dashboardData.emails || 0,
-
-  converted: dashboardData.completed || 0,
-
-  lost: 0,
-
-  activeLeads:
-    (dashboardData.total || 0) -
-    (dashboardData.completed || 0),
-
-  winRate:
-    dashboardData.total > 0
-      ? (
-          (dashboardData.completed /
-            dashboardData.total) *
-          100
-        ).toFixed(1)
-      : 0,
-});
-  } catch (error) {
-    console.error(
-      "Dashboard Error:",
-      error
-    );
-
-    toast.error(
-      error?.response?.data?.message ||
-        "Failed to load dashboard"
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+      setLeads(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Lead KPI Error:", error);
+      toast.error(
+        error?.response?.data?.message ||
+          "Failed to load lead statistics"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
   
 useEffect(() => {
   fetchDashboardStats();
@@ -187,28 +95,29 @@ useEffect(() => {
   );
 };
 
-  const conversionRate = useMemo(() => {
-    if (!stats.totalLeads) return 0;
+  const kpis = useMemo(() => {
+    const statuses = leads.map((lead) =>
+      String(lead?.status || "").toLowerCase()
+    );
 
-    return (
-      (stats.closedDeals / stats.totalLeads) *
-      100
-    ).toFixed(1);
-  }, [stats]);
+    const total = leads.length;
+    const qualified = statuses.filter(
+      (status) => status === "qualified"
+    ).length;
+    const converted = statuses.filter(
+      (status) => status === "converted"
+    ).length;
 
-  const kpis = useMemo(
-  () => ({
-    total: stats.totalLeads,
-    newLeads: stats.newLeads,
-    contacted: stats.contacted,
-    qualified: stats.qualified,
-    converted: stats.converted,
-    lost: stats.lost,
-    activeLeads: stats.activeLeads,
-    conversionRate: stats.winRate,
-  }),
-  [stats]
-);
+    return {
+      total,
+      qualified,
+      converted,
+      conversionRate:
+        total > 0
+          ? ((converted / total) * 100).toFixed(1)
+          : "0.0",
+    };
+  }, [leads]);
 
   return (
   <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 lg:p-8">
@@ -365,49 +274,36 @@ useEffect(() => {
 
    {/* ================= ENTERPRISE KPI CARDS ================= */}
 
-<div className="grid gap-6 mt-8 sm:grid-cols-2 xl:grid-cols-4">
-
-  <Kpi
-    title="Total Leads"
-    value={kpis.total}
-    subtitle="All customer enquiries"
-    icon={Users}
-    gradient="from-blue-600 via-indigo-600 to-violet-700"
-    trend="+12.5%"
-    trendUp
-  />
-
-  <Kpi
-    title="Qualified Leads"
-    value={kpis.activeLeads}
-    subtitle="Ready for sales team"
-    icon={BadgeCheck}
-    gradient="from-cyan-500 via-sky-600 to-blue-700"
-    trend="+8.2%"
-    trendUp
-  />
-
-  <Kpi
-    title="Converted Customers"
-    value={kpis.converted}
-    subtitle="Successful conversions"
-    icon={CheckCircle2}
-    gradient="from-emerald-500 via-green-600 to-emerald-700"
-    trend="+5.8%"
-    trendUp
-  />
-
-  <Kpi
-    title="Conversion Rate"
-    value={`${kpis.conversionRate}%`}
-    subtitle="Overall sales performance"
-    icon={Target}
-    gradient="from-pink-500 via-violet-600 to-purple-700"
-    trend="+2.1%"
-    trendUp
-  />
-
-</div>
+    <div className="grid gap-6 mt-8 sm:grid-cols-2 xl:grid-cols-4">
+      <Kpi
+        title="Total Leads"
+        value={kpis.total}
+        subtitle="All customer enquiries"
+        icon={Users}
+        gradient="from-blue-600 via-indigo-600 to-violet-700"
+      />
+      <Kpi
+        title="Qualified Leads"
+        value={kpis.qualified}
+        subtitle="Ready for sales team"
+        icon={BadgeCheck}
+        gradient="from-cyan-500 via-sky-600 to-blue-700"
+      />
+      <Kpi
+        title="Converted Customers"
+        value={kpis.converted}
+        subtitle="Successful conversions"
+        icon={CheckCircle2}
+        gradient="from-emerald-500 via-green-600 to-emerald-700"
+      />
+      <Kpi
+        title="Conversion Rate"
+        value={`${kpis.conversionRate}%`}
+        subtitle="Converted leads / total leads"
+        icon={Target}
+        gradient="from-pink-500 via-violet-600 to-purple-700"
+      />
+    </div>
 
 
     {/* ================= ENTERPRISE NAVIGATION ================= */}
@@ -692,68 +588,89 @@ function Kpi({
   subtitle,
   icon: Icon,
   gradient,
-  trend,
-  trendUp = true,
 }) {
-  return (
-    <div className="relative overflow-hidden transition-all duration-300 bg-white shadow-lg group rounded-3xl hover:-translate-y-1 hover:shadow-2xl">
+  const target = Number.parseFloat(value) || 0;
+  const suffix = String(value).includes("%") ? "%" : "";
+  const [displayValue, setDisplayValue] = useState(0);
 
-      {/* Background Glow */}
+  useEffect(() => {
+    let frame;
+    let startTime;
+
+    const duration = 900;
+
+    const animate = (timestamp) => {
+      if (!startTime) startTime = timestamp;
+
+      const progress = Math.min(
+        (timestamp - startTime) / duration,
+        1
+      );
+
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(target * eased);
+
+      if (progress < 1) {
+        frame = requestAnimationFrame(animate);
+      }
+    };
+
+    frame = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  const formattedValue =
+    suffix
+      ? displayValue.toFixed(1)
+      : Math.round(displayValue).toLocaleString("en-IN");
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 22 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -5, scale: 1.015 }}
+      transition={{ duration: 0.4 }}
+      className="relative overflow-hidden bg-white border shadow-lg group rounded-3xl border-slate-100 hover:shadow-2xl"
+    >
       <div
-        className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-5 group-hover:opacity-10 transition`}
+        className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-[0.06] transition-opacity duration-300 group-hover:opacity-[0.12]`}
       />
 
       <div className="relative p-6">
-
         <div className="flex items-start justify-between">
-
           <div>
-
-            <p className="text-sm font-medium text-slate-500">
+            <p className="text-sm font-semibold text-slate-500">
               {title}
             </p>
 
-            <h2 className="mt-2 text-4xl font-bold text-slate-900">
-              {value}
+            <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-slate-900">
+              {formattedValue}{suffix}
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
               {subtitle}
             </p>
-
           </div>
 
           <div
-            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-lg`}
+            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-lg transition-transform duration-300 group-hover:rotate-6`}
           >
-            <Icon size={28} />
+            <Icon size={27} />
           </div>
-
         </div>
 
-        <div className="flex items-center justify-between pt-4 mt-6 border-t border-slate-100">
-
-          <span
-            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-              trendUp
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-red-100 text-red-700"
-            }`}
-          >
-            {trendUp ? "▲" : "▼"} {trend}
+        <div className="flex items-center gap-2 pt-4 mt-6 border-t border-slate-100">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="text-xs font-medium text-slate-500">
+            Based on CRM lead records
           </span>
-
-          <span className="text-xs font-medium text-slate-400">
-            This Month
-          </span>
-
         </div>
-
       </div>
-
-    </div>
+    </motion.div>
   );
 }
+
 function InsightCard({
   title,
   value,

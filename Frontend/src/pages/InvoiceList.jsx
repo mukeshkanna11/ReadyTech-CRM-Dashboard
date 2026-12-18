@@ -466,35 +466,82 @@ export default function InvoiceList() {
     <div className="min-h-screen p-4 bg-gradient-to-b from-slate-100 via-slate-50 to-slate-100 sm:p-6 lg:p-8">
       <div className="mx-auto space-y-6 max-w-7xl">
 
-        {/* ================= HEADER ================= */}
-        <div className="relative overflow-hidden text-white shadow-xl rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900">
-          <div className="absolute rounded-full -right-24 -top-24 h-72 w-72 bg-indigo-500/20 blur-3xl" />
-          <div className="relative flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div className="flex items-start gap-4">
-              <div className="grid text-white shadow-lg h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 place-items-center">
-                <FileText size={26} />
+        <style>{`
+          @keyframes invoiceEnter {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes invoiceAmbient {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: .35; }
+            50% { transform: translate(-12px, 10px) scale(1.08); opacity: .65; }
+          }
+          .invoice-hero-enter { animation: invoiceEnter .65s ease-out both; }
+          .invoice-ambient { animation: invoiceAmbient 8s ease-in-out infinite; }
+          .invoice-summary-enter { animation: invoiceEnter .55s ease-out both; }
+          .invoice-summary-enter:nth-child(2) { animation-delay: .08s; }
+          .invoice-summary-enter:nth-child(3) { animation-delay: .16s; }
+          .invoice-summary-enter:nth-child(4) { animation-delay: .24s; }
+          @media (prefers-reduced-motion: reduce) {
+            .invoice-hero-enter, .invoice-ambient, .invoice-summary-enter {
+              animation: none !important;
+            }
+          }
+        `}</style>
+
+        {/* ================= PREMIUM INVOICE WELCOME ================= */}
+        <section className="invoice-hero-enter relative isolate overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-[#081426] via-[#14213f] to-[#30205d] text-white shadow-2xl shadow-indigo-950/15">
+          <div className="pointer-events-none absolute inset-0 opacity-[0.10]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px)", backgroundSize: "36px 36px" }} />
+          <div className="invoice-ambient pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-cyan-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
+
+          <div className="relative flex flex-col gap-7 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between lg:p-10">
+            <div className="max-w-2xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-cyan-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,.9)]" />
+                READYTECH · FINANCE WORKSPACE
               </div>
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Invoice Management</h1>
-                <p className="mt-1 text-sm text-slate-300">Manage, track and download invoices</p>
+
+              <div className="flex items-start gap-4">
+                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-white/15 bg-white/10 shadow-lg backdrop-blur">
+                  <FileText size={27} className="text-cyan-200" />
+                </div>
+                <div>
+                  <p className="mb-1 text-sm font-medium text-indigo-200">Welcome to your invoice workspace</p>
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">Invoice Management</h1>
+                  <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
+                    Create, organize and monitor business invoices with a clear view of billing and payment progress.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-300">
+                <span className="inline-flex items-center gap-2"><CheckCircle size={14} className="text-emerald-300" /> Billing overview</span>
+                <span className="inline-flex items-center gap-2"><Wallet size={14} className="text-cyan-300" /> Payment tracking</span>
+                <span className="inline-flex items-center gap-2"><FileDown size={14} className="text-violet-300" /> PDF-ready invoices</span>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2 print:hidden">
+
+            <div className="flex shrink-0 flex-wrap gap-3 print:hidden lg:flex-col">
               <button
                 onClick={() => window.print()}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition rounded-xl bg-white/10 hover:bg-white/20"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20 active:scale-95"
               >
-                <Printer size={16} /> Print
+                <Printer size={16} /> Print Overview
               </button>
               <button
                 onClick={() => navigate("/invoices/create")}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition bg-white shadow-sm text-slate-900 rounded-xl hover:bg-slate-100 hover:scale-[1.03] active:scale-95"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-indigo-300 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl active:scale-95"
               >
-                <Plus size={16} /> Create Invoice
+                <Plus size={17} /> Create New Invoice
               </button>
             </div>
           </div>
-        </div>
+          <div className="relative h-px bg-gradient-to-r from-transparent via-cyan-300/40 to-transparent" />
+          <div className="relative flex flex-wrap items-center justify-between gap-2 bg-black/10 px-6 py-3 text-xs text-slate-300 sm:px-8">
+            <span>Stay on top of your billing workflow</span>
+            <span className="font-medium tracking-wide text-cyan-200">INVOICE CONTROL CENTER</span>
+          </div>
+        </section>
 
         {/* ================= SUMMARY CARDS ================= */}
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -647,14 +694,16 @@ function SummaryCard({ title, value, icon: Icon, tone }) {
     emerald: "bg-emerald-50 text-emerald-600",
   };
   return (
-    <div className="p-5 transition bg-white border shadow-sm rounded-2xl border-slate-200 hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between gap-3">
+    <div className="invoice-summary-enter group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-950/5">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-slate-100/70 transition duration-500 group-hover:scale-150" />
+      <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">{title}</p>
-          <p className="mt-2 text-xl font-bold truncate text-slate-900">{value}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</p>
+          <p className="mt-3 truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{value}</p>
+          <p className="mt-2 text-[11px] font-medium text-slate-400">Live invoice summary</p>
         </div>
-        <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${tones[tone] || tones.indigo}`}>
-          <Icon size={20} />
+        <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ring-1 ring-black/5 transition duration-300 group-hover:rotate-3 group-hover:scale-105 ${tones[tone] || tones.indigo}`}>
+          <Icon size={21} />
         </div>
       </div>
     </div>

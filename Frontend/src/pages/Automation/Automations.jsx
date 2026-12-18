@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Activity,
@@ -29,6 +29,34 @@ import {
   getAutomations,
   pauseAutomation,
 } from "../../services/automationService";
+
+function useAutomationCountUp(target, duration = 700) {
+  const end = Number(target) || 0;
+  const [value, setValue] = useState(0);
+  const frame = useRef(null);
+
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || end === 0) {
+      setValue(end);
+      return;
+    }
+    const start = performance.now();
+    const tick = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      setValue(Math.round(end * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame.current = requestAnimationFrame(tick);
+    };
+    frame.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame.current);
+  }, [end, duration]);
+
+  return value;
+}
+
+function AutomationCount({ value }) {
+  return useAutomationCountUp(value).toLocaleString("en-IN");
+}
+
 
 const moduleMeta = {
   Lead: {
@@ -243,8 +271,9 @@ export default function Automations() {
     <div className="min-h-full bg-[#f7f8fc] px-4 py-5 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1600px]">
 
-        {/* HEADER */}
-        <div className="flex flex-col gap-5 mb-7 lg:flex-row lg:items-center lg:justify-between">
+        {/* UNIFIED AUTOMATION COMMAND CENTER */}
+        <section className="automation-command-center relative overflow-hidden mb-7 rounded-[28px]">
+        <div className="relative z-10 flex flex-col gap-5 mb-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <div className="flex items-center justify-center text-white bg-indigo-600 shadow-lg w-9 h-9 rounded-xl shadow-indigo-200">
@@ -256,11 +285,11 @@ export default function Automations() {
               </span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Automations
             </h1>
 
-            <p className="mt-1.5 text-sm text-slate-500">
+            <p className="mt-1.5 text-sm text-slate-300">
               Build intelligent workflows that automate your CRM & ERP processes.
             </p>
           </div>
@@ -287,7 +316,7 @@ export default function Automations() {
         </div>
 
         {/* AI BANNER */}
-        <div className="relative overflow-hidden mb-7 bg-slate-950 rounded-2xl">
+        <div className="automation-ai-banner relative z-10 overflow-hidden mb-5 rounded-2xl">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(99,102,241,0.28),transparent_35%),radial-gradient(circle_at_80%_100%,rgba(168,85,247,0.18),transparent_35%)]" />
 
           <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
@@ -322,7 +351,7 @@ export default function Automations() {
         </div>
 
         {/* STATS */}
-        <div className="grid grid-cols-2 gap-3 mb-7 lg:grid-cols-4">
+        <div className="relative z-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             {
               label: "Total Automations",
@@ -350,7 +379,7 @@ export default function Automations() {
             return (
               <div
                 key={item.label}
-                className="p-4 bg-white border shadow-sm border-slate-200 rounded-2xl"
+                className="automation-kpi-card p-4 bg-white border shadow-sm border-slate-200 rounded-2xl"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center justify-center text-indigo-600 w-9 h-9 bg-indigo-50 rounded-xl">
@@ -364,7 +393,7 @@ export default function Automations() {
                 </div>
 
                 <p className="mt-4 text-2xl font-bold text-slate-900">
-                  {item.value}
+                  <AutomationCount value={item.value} />
                 </p>
 
                 <p className="mt-1 text-xs font-medium text-slate-500">
@@ -374,6 +403,8 @@ export default function Automations() {
             );
           })}
         </div>
+
+        </section>
 
         {/* TABLE CARD */}
         <div className="overflow-hidden bg-white border shadow-sm border-slate-200 rounded-2xl">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import API from "../services/api";
 import toast from "react-hot-toast";
 import {
@@ -28,6 +29,9 @@ export default function AuditLogs() {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState("ALL");
+  const [severityFilter, setSeverityFilter] = useState("ALL");
+  const [dateFilter, setDateFilter] = useState("");
+  const [selectedLog, setSelectedLog] = useState(null);
 
   const fetchLogs = async () => {
     try {
@@ -48,13 +52,27 @@ export default function AuditLogs() {
   /* ================= FILTERED DATA ================= */
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
-      const text = `${log.action} ${log.user?.name || log.user}`.toLowerCase();
+      const text = [
+        log.action, log.user?.name, log.user?.email,
+        log.description, log.module, log.ip
+      ].filter(Boolean).join(" ").toLowerCase();
+
       const matchesSearch = text.includes(search.toLowerCase());
-      const matchesAction =
-        actionFilter === "ALL" || log.action === actionFilter;
-      return matchesSearch && matchesAction;
+      const matchesAction = actionFilter === "ALL" || log.action === actionFilter;
+      const matchesSeverity =
+        severityFilter === "ALL" ||
+        (log.severity || "Info").toLowerCase() === severityFilter.toLowerCase();
+
+      const logDate = log.createdAt ? new Date(log.createdAt) : null;
+      const matchesDate = !dateFilter || (
+        logDate &&
+        !Number.isNaN(logDate.getTime()) &&
+        `${logDate.getFullYear()}-${String(logDate.getMonth() + 1).padStart(2, "0")}-${String(logDate.getDate()).padStart(2, "0")}` === dateFilter
+      );
+
+      return matchesSearch && matchesAction && matchesSeverity && matchesDate;
     });
-  }, [logs, search, actionFilter]);
+  }, [logs, search, actionFilter, severityFilter, dateFilter]);
 
   const uniqueActions = useMemo(() => {
     return ["ALL", ...new Set(logs.map((l) => l.action))];
@@ -64,7 +82,7 @@ export default function AuditLogs() {
   const stats = useMemo(() => {
     return {
       total: logs.length,
-      users: new Set(logs.map((l) => l.user?.email)).size,
+      users: new Set(logs.map((l) => l.user?.email || l.user?.name || l.user).filter(Boolean)).size,
       security: logs.filter((l) =>
         ["LOGIN", "LOGOUT", "PASSWORD_CHANGE"].includes(l.action)
       ).length,
@@ -74,8 +92,47 @@ export default function AuditLogs() {
     };
   }, [logs]);
 
+  const exportCsv = () => {
+    if (!filteredLogs.length) {
+      toast.error("No audit records available to export");
+      return;
+    }
+
+    const columns = ["Event ID", "Description", "User", "Email", "Action", "Module", "IP Address", "Severity", "Date"];
+    const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const rows = filteredLogs.map((log) => [
+      log._id,
+      log.description || "System Event",
+      log.user?.name || "System",
+      log.user?.email || "",
+      log.action,
+      log.module || "General",
+      log.ip || "",
+      log.severity || "Info",
+      log.createdAt ? new Date(log.createdAt).toISOString() : ""
+    ]);
+
+    const csv = [columns, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\\r\\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `readytech-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Audit report exported");
+  };
+
   return (
-    <div className="space-y-6">
+    <motion.div
+      className="space-y-6"
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
+    >
       {/* ========================= ENTERPRISE HERO ========================= */}
 
       <div className="relative overflow-hidden shadow-2xl rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950">
@@ -178,16 +235,18 @@ export default function AuditLogs() {
 
                 </p>
 
-                <h2 className="mt-2 text-3xl font-bold text-white">
-
-                  12,847
-
-                </h2>
+                <motion.h2
+                  className="mt-2 text-3xl font-bold text-white"
+                  key={stats.security}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4 }}
+                >
+                  {stats.security.toLocaleString()}
+                </motion.h2>
 
                 <p className="mt-2 text-xs text-emerald-400">
-
-                  ▲ +8.5% Today
-
+                  From loaded audit records
                 </p>
 
               </div>
@@ -200,16 +259,18 @@ export default function AuditLogs() {
 
                 </p>
 
-                <h2 className="mt-2 text-3xl font-bold text-white">
-
-                  156
-
-                </h2>
+                <motion.h2
+                  className="mt-2 text-3xl font-bold text-white"
+                  key={stats.users}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4 }}
+                >
+                  {stats.users.toLocaleString()}
+                </motion.h2>
 
                 <p className="mt-2 text-xs text-cyan-400">
-
-                  Currently Online
-
+                  Unique users in audit logs
                 </p>
 
               </div>
@@ -275,7 +336,7 @@ export default function AuditLogs() {
                 Refresh Logs
               </button>
 
-              <button className="flex items-center gap-2 px-5 py-3 text-white border rounded-xl border-white/20 bg-white/10 hover:bg-white/20">
+              <button onClick={exportCsv} className="flex items-center gap-2 px-5 py-3 text-white border rounded-xl border-white/20 bg-white/10 hover:bg-white/20">
                 <Download size={18} />
                 Export Report
               </button>
@@ -304,10 +365,22 @@ export default function AuditLogs() {
 
       {/* ===================== ENTERPRISE KPI SECTION ===================== */}
 
-      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <motion.div
+        className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4"
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.15 }}
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.1 } }
+        }}
+      >
 
         {/* Total Events */}
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800 hover:-translate-y-1 hover:shadow-2xl">
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.45 }}
+          className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800 hover:-translate-y-1 hover:shadow-2xl">
 
           <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
 
@@ -339,10 +412,13 @@ export default function AuditLogs() {
             <div className="w-4/5 h-full bg-white rounded-full" />
           </div>
 
-        </div>
+        </motion.div>
 
         {/* Active Users */}
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-emerald-500 to-green-700 hover:-translate-y-1 hover:shadow-2xl">
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.45 }}
+          className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-emerald-500 to-green-700 hover:-translate-y-1 hover:shadow-2xl">
 
           <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
 
@@ -374,10 +450,13 @@ export default function AuditLogs() {
             <div className="w-3/4 h-full bg-white rounded-full" />
           </div>
 
-        </div>
+        </motion.div>
 
         {/* Security Actions */}
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-cyan-500 via-sky-600 to-blue-700 hover:-translate-y-1 hover:shadow-2xl">
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.45 }}
+          className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-cyan-500 via-sky-600 to-blue-700 hover:-translate-y-1 hover:shadow-2xl">
 
           <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
 
@@ -409,10 +488,13 @@ export default function AuditLogs() {
             <div className="h-full w-[92%] rounded-full bg-white" />
           </div>
 
-        </div>
+        </motion.div>
 
         {/* Critical Changes */}
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-red-500 via-rose-600 to-red-800 hover:-translate-y-1 hover:shadow-2xl">
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.45 }}
+          className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-red-500 via-rose-600 to-red-800 hover:-translate-y-1 hover:shadow-2xl">
 
           <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
 
@@ -444,9 +526,9 @@ export default function AuditLogs() {
             <div className="w-1/3 h-full bg-yellow-300 rounded-full" />
           </div>
 
-        </div>
+        </motion.div>
 
-      </div>
+      </motion.div>
 
       {/* ====================== ENTERPRISE FILTER BAR ====================== */}
 
@@ -521,18 +603,23 @@ export default function AuditLogs() {
 
           {/* Severity */}
           <select
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
             className="px-4 py-3 text-sm border rounded-xl border-slate-200 bg-slate-50 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           >
-            <option>All Severity</option>
-            <option>Critical</option>
-            <option>High</option>
-            <option>Medium</option>
-            <option>Low</option>
+            <option value="ALL">All Severity</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+            <option value="Info">Info</option>
           </select>
 
           {/* Date */}
           <input
             type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
             className="px-4 py-3 text-sm border rounded-xl border-slate-200 bg-slate-50 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
 
@@ -550,7 +637,9 @@ export default function AuditLogs() {
             <button
               onClick={() => {
                 setSearch("");
-                setActionFilter("All");
+                setActionFilter("ALL");
+                setSeverityFilter("ALL");
+                setDateFilter("");
               }}
               className="px-5 py-2 text-sm font-medium transition border rounded-xl border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-white dark:hover:bg-slate-800"
             >
@@ -589,12 +678,13 @@ export default function AuditLogs() {
 
           <div className="flex gap-3">
 
-            <button className="px-4 py-2 text-sm text-white transition rounded-xl bg-white/10 hover:bg-white/20">
+            <button onClick={exportCsv} className="px-4 py-2 text-sm text-white transition rounded-xl bg-white/10 hover:bg-white/20">
               Export CSV
             </button>
 
-            <button className="px-4 py-2 text-sm text-white transition bg-indigo-600 rounded-xl hover:bg-indigo-700">
-              Live Monitoring
+            <button onClick={fetchLogs} className="px-4 py-2 text-sm text-white transition bg-indigo-600 rounded-xl hover:bg-indigo-700">
+              <RefreshCw size={14} className="inline mr-2" />
+              Refresh Logs
             </button>
 
           </div>
@@ -824,16 +914,22 @@ export default function AuditLogs() {
 
                       <div className="flex justify-center gap-2">
 
-                        <button className="p-2 transition rounded-xl bg-slate-100 hover:bg-slate-200">
-
+                        <button
+                          type="button"
+                          title="View audit event details"
+                          onClick={() => setSelectedLog(log)}
+                          className="p-2 transition rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600"
+                        >
                           <Eye size={17} />
-
                         </button>
 
-                        <button className="p-2 text-indigo-700 transition bg-indigo-100 rounded-xl hover:bg-indigo-200">
-
+                        <button
+                          type="button"
+                          title="View event report"
+                          onClick={() => setSelectedLog(log)}
+                          className="p-2 text-indigo-700 transition bg-indigo-100 rounded-xl hover:bg-indigo-200"
+                        >
                           <FileText size={17} />
-
                         </button>
 
                       </div>
@@ -851,6 +947,53 @@ export default function AuditLogs() {
         </div>
 
       </div>
+
+      {/* ================= AUDIT EVENT DETAIL PANEL ================= */}
+      {selectedLog && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+          onClick={() => setSelectedLog(null)}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="audit-detail-title"
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            className="w-full max-w-xl p-6 bg-white shadow-2xl rounded-3xl dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 mb-5">
+              <div>
+                <p className="text-xs font-semibold tracking-widest text-indigo-500 uppercase">Security record</p>
+                <h3 id="audit-detail-title" className="mt-1 text-xl font-bold text-slate-900 dark:text-white">Audit Event Details</h3>
+              </div>
+              <button type="button" onClick={() => setSelectedLog(null)} className="px-3 py-2 text-sm rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-white">Close</button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {[
+                ["Event ID", selectedLog._id],
+                ["Action", selectedLog.action],
+                ["User", selectedLog.user?.name || "System"],
+                ["Email", selectedLog.user?.email || "--"],
+                ["Module", selectedLog.module || "General"],
+                ["IP Address", selectedLog.ip || "--"],
+                ["Severity", selectedLog.severity || "Info"],
+                ["Date", selectedLog.createdAt ? new Date(selectedLog.createdAt).toLocaleString() : "--"]
+              ].map(([label, value]) => (
+                <div key={label} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+                  <p className="mt-1 text-sm font-semibold break-all text-slate-800 dark:text-white">{String(value)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="p-4 mt-3 rounded-xl bg-indigo-50 dark:bg-indigo-500/10">
+              <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-300">Description</p>
+              <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{selectedLog.description || "No additional description provided."}</p>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {/* ================= ENTERPRISE SECURITY NOTICE ================= */}
 
@@ -955,7 +1098,7 @@ export default function AuditLogs() {
         </div>
 
       </div>
-    </div>
+    </motion.div>
   );
 }
 
