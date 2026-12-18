@@ -270,3 +270,524 @@ body {
 .dark :where(.hover\:bg-white:hover, .hover\:bg-white\/80:hover) { background-color: rgb(30 41 59); }
 .dark :where(.supports-\[backdrop-filter\]\:bg-white\/50, .supports-\[backdrop-filter\]\:bg-white\/60, .supports-\[backdrop-filter\]\:bg-white\/70) { background-color: rgb(15 23 42 / 0.72); }
 .dark :where(.border-white\/40, .border-white\/50, .border-white\/60, .border-white\/70) { border-color: rgb(51 65 85 / 0.6); }
+
+/* =====================================================
+   DASHBOARD WELCOME HERO (DashboardPage.jsx)
+   Subtle, GPU-friendly motion — transform/opacity only
+===================================================== */
+.rt-hero-gradient {
+  background:
+    radial-gradient(60% 80% at 85% 0%, rgba(99, 102, 241, 0.35), transparent 60%),
+    radial-gradient(50% 70% at 0% 100%, rgba(20, 184, 166, 0.22), transparent 60%),
+    linear-gradient(120deg, #020617 0%, #0f172a 40%, #1e1b4b 70%, #0f172a 100%);
+  background-size: 100% 100%, 100% 100%, 220% 220%;
+  animation: rtHeroGradient 18s ease-in-out infinite alternate;
+}
+.rt-hero-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 90% at 70% 30%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 90% at 70% 30%, #000 20%, transparent 75%);
+}
+.rt-hero-orb { will-change: transform; }
+.rt-hero-orb--crm { animation: rtHeroDrift 14s ease-in-out infinite alternate; }
+.rt-hero-orb--erp { animation: rtHeroDrift 16s ease-in-out infinite alternate-reverse; }
+.rt-hero-scan {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(165, 180, 252, 0.06), transparent);
+  transform: translateX(-120%) skewX(-12deg);
+  animation: rtHeroScan 9s ease-in-out infinite;
+}
+.rt-hero-float {
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.8);
+  animation: rtHeroFloat 7s ease-in-out infinite;
+}
+.rt-hero-ring {
+  box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.45);
+  animation: rtHeroRing 3.2s ease-out infinite;
+}
+.rt-hero-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.18) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.rt-hero-cta:hover::after { transform: translateX(110%); }
+
+@keyframes rtHeroGradient {
+  0% { background-position: 0 0, 0 0, 0% 50%; }
+  100% { background-position: 0 0, 0 0, 100% 50%; }
+}
+@keyframes rtHeroDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-24px, 18px, 0) scale(1.08); }
+}
+@keyframes rtHeroScan {
+  0%, 15% { transform: translateX(-120%) skewX(-12deg); }
+  60%, 100% { transform: translateX(320%) skewX(-12deg); }
+}
+@keyframes rtHeroFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+@keyframes rtHeroRing {
+  0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 10px rgba(129, 140, 248, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-hero-gradient,
+  .rt-hero-orb--crm,
+  .rt-hero-orb--erp,
+  .rt-hero-scan,
+  .rt-hero-float,
+  .rt-hero-ring { animation: none; }
+  .rt-hero-cta::after { display: none; }
+}
+
+/* ---------- Hero: circuit traces, badge shimmer, KPI accents, live dot ---------- */
+.rt-hero-grid { animation: rtHeroGridPan 40s linear infinite; }
+.rt-hero-trace {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.08) 20%, rgba(148, 163, 184, 0.08) 80%, transparent);
+  overflow: hidden;
+}
+.rt-hero-trace::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(165, 180, 252, 0.7), transparent);
+  transform: translateX(-140px);
+  animation: rtHeroTrace 7.8s linear infinite;
+  animation-delay: var(--rt-trace-delay, 0s);
+}
+.rt-hero-trace--erp::after {
+  background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.6), transparent);
+  animation-direction: reverse;
+}
+.rt-hero-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: rtHeroBadge 6s ease-in-out infinite 1s;
+  pointer-events: none;
+}
+.rt-hero-stat-bar {
+  background-size: 200% 100%;
+  animation: rtHeroBar 4s linear infinite;
+}
+.rt-hero-live { animation: rtHeroLive 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@keyframes rtHeroGridPan {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 36px 36px, 36px 36px; }
+}
+@keyframes rtHeroTrace {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(calc(100vw)); }
+}
+@keyframes rtHeroBadge {
+  0%, 20% { transform: translateX(-120%); }
+  45%, 100% { transform: translateX(120%); }
+}
+@keyframes rtHeroBar {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes rtHeroLive {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-hero-grid,
+  .rt-hero-trace::after,
+  .rt-hero-badge::after,
+  .rt-hero-stat-bar,
+  .rt-hero-live { animation: none; }
+}
+
+/* =====================================================
+   USER & ACCESS MANAGEMENT HERO (Users.jsx)
+===================================================== */
+.ua-hero-net {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  opacity: 0.85;
+}
+.ua-hero-link {
+  stroke: rgba(147, 197, 253, 0.22);
+  stroke-width: 1;
+  stroke-dasharray: 4 8;
+  animation: uaHeroFlow 6s linear infinite;
+}
+.ua-hero-node { fill: rgba(191, 219, 254, 0.85); }
+.ua-hero-node-halo {
+  fill: rgba(96, 165, 250, 0.25);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uaHeroNode 3.6s ease-in-out infinite;
+}
+.ua-hero-glow { animation: rtHeroDrift 14s ease-in-out infinite alternate; }
+.ua-hero-glow--alt { animation-duration: 16s; animation-direction: alternate-reverse; }
+.ua-hero-float {
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.8);
+  animation: rtHeroFloat 7s ease-in-out infinite;
+}
+.ua-hero-ring { animation: uaHeroRing 3.2s ease-out infinite; }
+.ua-hero-live { animation: rtHeroLive 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@keyframes uaHeroFlow {
+  to { stroke-dashoffset: -48; }
+}
+@keyframes uaHeroNode {
+  0%, 100% { transform: scale(0.6); opacity: 0.25; }
+  50% { transform: scale(1.25); opacity: 0.8; }
+}
+@keyframes uaHeroRing {
+  0% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 10px rgba(96, 165, 250, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ua-hero-link,
+  .ua-hero-node-halo,
+  .ua-hero-glow,
+  .ua-hero-float,
+  .ua-hero-ring,
+  .ua-hero-live { animation: none; }
+}
+
+/* =====================================================
+   SIDEBAR NAVIGATION + PAGE TRANSITION (DashboardLayout.jsx)
+===================================================== */
+.rt-nav-bar {
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 9999px 9999px 0;
+  background-size: 100% 200%;
+}
+/* CRM — blue data-flow */
+.rt-nav-bar--core { background-image: linear-gradient(180deg, #818cf8, #a5b4fc, #818cf8); }
+.rt-nav-bar--crm {
+  background-image: linear-gradient(180deg, #3b82f6, #93c5fd, #3b82f6);
+  animation: rtNavFlow 2.4s linear infinite;
+}
+/* ERP — teal/green workflow */
+.rt-nav-bar--erp {
+  background-image: linear-gradient(180deg, #14b8a6, #6ee7b7, #14b8a6);
+  animation: rtNavFlow 3.2s linear infinite;
+}
+/* AI — violet pulse */
+.rt-nav-bar--ai {
+  background-image: linear-gradient(180deg, #8b5cf6, #c4b5fd, #8b5cf6);
+  animation: rtNavPulse 2.6s ease-in-out infinite;
+}
+.rt-nav-ai-glow { animation: rtNavAiGlow 2.6s ease-in-out infinite; }
+/* Integrations — connected nodes */
+.rt-nav-bar--int { background-image: linear-gradient(180deg, #06b6d4, #67e8f9, #06b6d4); }
+.rt-nav-link {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  transform: translateY(-50%);
+}
+.rt-nav-link::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: 1px;
+  background: rgba(103, 232, 249, 0.35);
+}
+.rt-nav-link i {
+  position: relative;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #67e8f9;
+  opacity: 0.35;
+  animation: rtNavNode 1.8s ease-in-out infinite;
+}
+.rt-nav-link i:nth-child(2) { animation-delay: 0.3s; }
+.rt-nav-link i:nth-child(3) { animation-delay: 0.6s; }
+
+/* Subtle icon nudge on hover */
+@media (hover: hover) {
+  .rt-nav-item:hover .rt-nav-icon { transform: translateX(2px) scale(1.06); }
+}
+
+/* Page transition accent wash (top of content, never blocks clicks) */
+.rt-page-wash {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 120px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+}
+.rt-page-wash--crm { background: linear-gradient(180deg, rgba(59, 130, 246, 0.10), transparent); }
+.rt-page-wash--erp { background: linear-gradient(180deg, rgba(20, 184, 166, 0.10), transparent); }
+.rt-page-wash--ai  { background: linear-gradient(180deg, rgba(139, 92, 246, 0.10), transparent); }
+.rt-page-wash--int { background: linear-gradient(180deg, rgba(6, 182, 212, 0.10), transparent); }
+
+@keyframes rtNavFlow {
+  from { background-position: 0 0; }
+  to { background-position: 0 200%; }
+}
+@keyframes rtNavPulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }
+}
+@keyframes rtNavAiGlow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(167, 139, 250, 0)); }
+  50% { filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.55)); }
+}
+@keyframes rtNavNode {
+  0%, 100% { opacity: 0.3; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-nav-bar--crm,
+  .rt-nav-bar--erp,
+  .rt-nav-bar--ai,
+  .rt-nav-ai-glow,
+  .rt-nav-link i { animation: none; }
+  .rt-nav-item:hover .rt-nav-icon { transform: none; }
+}
+
+/* =====================================================
+   CLIENT MANAGEMENT HERO (Clients.jsx)
+===================================================== */
+.cm-hero-net {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 50%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 50%);
+  opacity: 0.85;
+}
+.cm-hero-link {
+  stroke: rgba(147, 197, 253, 0.16);
+  stroke-width: 1;
+}
+.cm-hero-spoke {
+  stroke: rgba(165, 180, 252, 0.28);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+  animation: uaHeroFlow 5s linear infinite reverse;
+}
+.cm-hero-node { fill: rgba(191, 219, 254, 0.85); }
+.cm-hero-hub { fill: #c7d2fe; }
+.cm-hero-node-halo {
+  fill: rgba(129, 140, 248, 0.25);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uaHeroNode 3.8s ease-in-out infinite;
+}
+.cm-hero-glow { animation: rtHeroDrift 15s ease-in-out infinite alternate; }
+.cm-hero-glow--alt { animation-duration: 17s; animation-direction: alternate-reverse; }
+.cm-hero-glow--soft { animation-duration: 20s; }
+.cm-hero-float {
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.8);
+  animation: rtHeroFloat 7s ease-in-out infinite;
+}
+.cm-hero-ring { animation: uaHeroRing 3.4s ease-out infinite; }
+.cm-hero-chip {
+  cursor: default;
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.cm-hero-chip:hover { transform: translateY(-1px); }
+.cm-hero-sync { animation: cmHeroSync 0.9s ease-in-out infinite; }
+
+@keyframes cmHeroSync {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-hero-spoke,
+  .cm-hero-node-halo,
+  .cm-hero-glow,
+  .cm-hero-float,
+  .cm-hero-ring,
+  .cm-hero-sync { animation: none; }
+  .cm-hero-chip:hover { transform: none; }
+}
+
+/* =====================================================
+   CRM PRODUCTS HERO + KPI (Products.jsx)
+===================================================== */
+.pr-hero-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 90% at 75% 40%, #000 15%, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 90% at 75% 40%, #000 15%, transparent 75%);
+}
+.pr-hero-net {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 50%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 50%);
+}
+.pr-hero-link {
+  stroke: rgba(103, 232, 249, 0.2);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+  animation: uaHeroFlow 6s linear infinite;
+}
+.pr-hero-tile {
+  fill: rgba(56, 189, 248, 0.06);
+  stroke: rgba(103, 232, 249, 0.28);
+  stroke-width: 1;
+  animation: prHeroTile 4.4s ease-in-out infinite;
+}
+.pr-hero-trend {
+  fill: none;
+  stroke: rgba(94, 234, 212, 0.45);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: prHeroTrend 6s ease-in-out infinite;
+}
+.pr-hero-glow { animation: rtHeroDrift 15s ease-in-out infinite alternate; }
+.pr-hero-glow--alt { animation-duration: 17s; animation-direction: alternate-reverse; }
+.pr-hero-float {
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.8);
+  animation: rtHeroFloat 7s ease-in-out infinite;
+}
+.pr-hero-ring {
+  animation: prHeroRing 3.4s ease-out infinite;
+}
+.pr-hero-chip {
+  cursor: default;
+  transition: transform 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+}
+.pr-hero-chip:hover { transform: translateY(-1px); }
+
+.pr-kpi-bar {
+  background-size: 200% 100%;
+  animation: rtHeroBar 4s linear infinite;
+}
+
+@keyframes prHeroTile {
+  0%, 100% { fill: rgba(56, 189, 248, 0.06); stroke: rgba(103, 232, 249, 0.28); }
+  50% { fill: rgba(56, 189, 248, 0.2); stroke: rgba(103, 232, 249, 0.6); }
+}
+@keyframes prHeroTrend {
+  0% { stroke-dashoffset: 320; opacity: 0; }
+  15% { opacity: 1; }
+  55%, 80% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes prHeroRing {
+  0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 10px rgba(34, 211, 238, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-hero-link,
+  .pr-hero-tile,
+  .pr-hero-glow,
+  .pr-hero-float,
+  .pr-hero-ring,
+  .pr-kpi-bar { animation: none; }
+  .pr-hero-trend { animation: none; stroke-dashoffset: 0; }
+  .pr-hero-chip:hover { transform: none; }
+}
+
+/* =====================================================
+   CRM LEADS HERO + KPI (Leads.jsx)
+===================================================== */
+.ld-hero-net {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+}
+.ld-hero-link {
+  fill: none;
+  stroke: rgba(165, 180, 252, 0.25);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+  animation: uaHeroFlow 5s linear infinite;
+}
+.ld-hero-node { fill: rgba(199, 210, 254, 0.9); }
+.ld-hero-node-halo {
+  fill: rgba(129, 140, 248, 0.25);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uaHeroNode 3.6s ease-in-out infinite;
+}
+.ld-hero-stage {
+  fill: rgba(99, 102, 241, 0.07);
+  stroke: rgba(165, 180, 252, 0.3);
+  stroke-width: 1;
+  animation: ldHeroStage 4s ease-in-out infinite;
+}
+.ld-hero-drop {
+  fill: #c4b5fd;
+  opacity: 0;
+  animation: ldHeroDrop 3.6s ease-in infinite;
+}
+.ld-hero-glow { animation: rtHeroDrift 15s ease-in-out infinite alternate; }
+.ld-hero-glow--alt { animation-duration: 17s; animation-direction: alternate-reverse; }
+.ld-hero-glow--soft { animation-duration: 20s; }
+.ld-hero-float {
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.8);
+  animation: rtHeroFloat 7s ease-in-out infinite;
+}
+.ld-hero-ring { animation: rtHeroRing 3.2s ease-out infinite; }
+.ld-hero-chip {
+  cursor: default;
+  transition: transform 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+.ld-hero-chip:hover { transform: translateY(-1px); }
+.ld-hero-sync { animation: cmHeroSync 0.9s ease-in-out infinite; }
+.ld-kpi-bar {
+  background-size: 200% 100%;
+  animation: rtHeroBar 4s linear infinite;
+}
+
+@keyframes ldHeroStage {
+  0%, 100% { fill: rgba(99, 102, 241, 0.07); stroke: rgba(165, 180, 252, 0.3); }
+  50% { fill: rgba(139, 92, 246, 0.18); stroke: rgba(196, 181, 253, 0.6); }
+}
+@keyframes ldHeroDrop {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: translateY(150px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-hero-link,
+  .ld-hero-node-halo,
+  .ld-hero-stage,
+  .ld-hero-glow,
+  .ld-hero-float,
+  .ld-hero-ring,
+  .ld-hero-sync,
+  .ld-kpi-bar { animation: none; }
+  .ld-hero-drop { animation: none; opacity: 0; }
+  .ld-hero-chip:hover { transform: none; }
+}

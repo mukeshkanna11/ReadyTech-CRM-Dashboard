@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, createElement } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import {
@@ -58,6 +58,31 @@ const channelOf = (c) => CHANNELS[c?.channel] || CHANNELS.whatsapp;
 const displayName = (c) => c?.profileName || c?.phoneNumber || "Unknown";
 const initials = (name) =>
   String(name || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
+function ConversationAvatar({ conversation, size = "md", className = "" }) {
+  const instagram = conversation?.channel === "instagram";
+  const dimensions = {
+    sm: "w-10 h-10 text-xs",
+    md: "w-9 h-9 text-xs",
+    lg: "w-14 h-14 text-lg",
+  };
+
+  return (
+    <div
+      className={`grid shrink-0 font-semibold rounded-full place-items-center ${
+        dimensions[size] || dimensions.md
+      } ${
+        instagram
+          ? "bg-gradient-to-br from-fuchsia-500 via-pink-500 to-amber-400 text-white ring-2 ring-pink-100 shadow-sm"
+          : "bg-slate-100 text-slate-600"
+      } ${className}`}
+      aria-label={`${displayName(conversation)} avatar`}
+    >
+      {initials(displayName(conversation))}
+    </div>
+  );
+}
+
 const fmtTime = (d) => {
   if (!d) return "";
   const date = new Date(d);
@@ -107,6 +132,7 @@ export default function WhatsAppInbox({ channel: lockedChannel = "", banner = nu
 
   const bottomRef = useRef(null);
   const fileRef = useRef(null);
+  const autoSelectInstagramRef = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -196,6 +222,9 @@ export default function WhatsAppInbox({ channel: lockedChannel = "", banner = nu
 
   const openConversation = useCallback(
     async (conv) => {
+      if (lockedChannel === "instagram") {
+        autoSelectInstagramRef.current = true;
+      }
       setActiveId(conv._id);
       setText("");
       setFile(null);
@@ -211,8 +240,24 @@ export default function WhatsAppInbox({ channel: lockedChannel = "", banner = nu
         }
       }
     },
-    [loadThread]
+    [loadThread, lockedChannel]
   );
+
+  // Instagram: open the first available thread once when the inbox loads.
+  // The ref prevents polling, manual close, or later list changes from
+  // overriding the user's conversation selection.
+  useEffect(() => {
+    if (
+      lockedChannel !== "instagram" ||
+      autoSelectInstagramRef.current ||
+      !conversations.length
+    ) {
+      return;
+    }
+
+    autoSelectInstagramRef.current = true;
+    void openConversation(conversations[0]);
+  }, [conversations, lockedChannel, openConversation]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -368,7 +413,7 @@ export default function WhatsAppInbox({ channel: lockedChannel = "", banner = nu
                       channel === key ? "bg-white shadow-sm text-slate-900" : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    <Icon size={13} /> <span className="hidden xl:inline">{label}</span>
+                    {createElement(Icon, { size: 13 })} <span className="hidden xl:inline">{label}</span>
                   </button>
                 )
               )}
@@ -415,9 +460,7 @@ export default function WhatsAppInbox({ channel: lockedChannel = "", banner = nu
                     }`}
                   >
                     <div className="relative shrink-0">
-                      <div className="grid w-10 h-10 text-xs font-semibold rounded-full place-items-center bg-slate-100 text-slate-600">
-                        {initials(displayName(c))}
-                      </div>
+                      <ConversationAvatar conversation={c} size="sm" />
                       <span className={`absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full ring-2 ring-white ${ch.dot}`}>
                         <ch.icon size={9} className="text-white" />
                       </span>
@@ -473,9 +516,7 @@ export default function WhatsAppInbox({ channel: lockedChannel = "", banner = nu
             <>
               <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100">
                 <button onClick={() => setActiveId(null)} className="p-1 rounded lg:hidden hover:bg-slate-100"><X size={16} /></button>
-                <div className="grid text-xs font-semibold rounded-full w-9 h-9 place-items-center bg-slate-100 text-slate-600">
-                  {initials(displayName(conv))}
-                </div>
+                <ConversationAvatar conversation={conv} size="md" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold truncate text-slate-900">{displayName(conv)}</p>
                   <span className={`inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded ${channelOf(conv).chip}`}>
@@ -669,9 +710,7 @@ function DetailsPanel({ conv, assignees, onAssign, onConvert, onNote }) {
   return (
     <aside className="flex-col hidden min-h-0 overflow-y-auto bg-white border shadow-sm lg:flex rounded-2xl border-slate-200">
       <div className="p-4 text-center border-b border-slate-100">
-        <div className="grid mx-auto text-lg font-semibold rounded-full w-14 h-14 place-items-center bg-slate-100 text-slate-600">
-          {initials(displayName(conv))}
-        </div>
+        <ConversationAvatar conversation={conv} size="lg" className="mx-auto" />
         <p className="mt-2 font-semibold text-slate-900">{displayName(conv)}</p>
         <span className={`inline-flex items-center gap-1 mt-1 text-[11px] px-2 py-0.5 rounded-full ${ch.chip}`}>
           <ch.icon size={11} /> {ch.label}
@@ -754,7 +793,7 @@ function DetailsPanel({ conv, assignees, onAssign, onConvert, onNote }) {
 function Row({ icon: Icon, label, children }) {
   return (
     <div className="flex items-start gap-2">
-      <Icon size={14} className="mt-0.5 text-slate-400" />
+      {createElement(Icon, { size: 14, className: "mt-0.5 text-slate-400" })}
       <div className="min-w-0">
         <p className="text-xs text-slate-500">{label}</p>
         <p className="break-all text-slate-800">{children}</p>

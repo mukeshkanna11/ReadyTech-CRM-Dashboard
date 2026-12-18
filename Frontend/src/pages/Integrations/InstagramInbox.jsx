@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { RefreshCw, Link2, Unlink, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { RefreshCw, Link2, Unlink, AlertTriangle, CheckCircle2, XCircle, UserRound } from "lucide-react";
 
 import WhatsAppInbox from "./WhatsAppInbox";
 import {
@@ -148,12 +148,6 @@ function DisconnectedState({ ig, loading, busy, error, onConnect, onCheck }) {
 }
 
 function ConnectionBanner({ ig, busy, onConnect, onCheck, onSubscribe, onDisconnect }) {
-  const [imageFailed, setImageFailed] = useState(false);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [ig?.profilePictureUrl]);
-
   if (!ig) return null;
 
   const state = ig.connected ? "ok" : ig.expired ? "expired" : ig.source ? "unverified" : "none";
@@ -165,7 +159,7 @@ function ConnectionBanner({ ig, busy, onConnect, onCheck, onSubscribe, onDisconn
     none: ["border-slate-200 bg-white", Link2, "text-slate-400"],
   }[state];
 
-  const [box, StateIcon, iconCls] = tone;
+  const [box, StateIcon] = tone;
 
   const title = {
     ok: `Connected as @${ig.username || "Instagram"}`,
@@ -178,16 +172,9 @@ function ConnectionBanner({ ig, busy, onConnect, onCheck, onSubscribe, onDisconn
 
   return (
     <div className={`flex flex-wrap items-center gap-3 p-3 border shadow-sm rounded-2xl ${box}`}>
-      {ig.profilePictureUrl && state === "ok" && !imageFailed ? (
-        <img
-          src={ig.profilePictureUrl}
-          alt=""
-          className="object-cover rounded-full w-9 h-9"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        <StateIcon size={20} className={iconCls} />
-      )}
+      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-slate-100 text-slate-500 ring-1 ring-slate-200">
+        <UserRound size={18} />
+      </div>
 
       <div className="flex-1 min-w-0 text-xs text-slate-600">
         <p className="text-sm font-semibold text-slate-900">{title}</p>

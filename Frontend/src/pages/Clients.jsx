@@ -27,6 +27,11 @@ import {
   Hash,
   MapPin,
   Briefcase,
+  Handshake,
+  BadgeCheck,
+  Contact,
+  UserRound,
+  MessagesSquare,
 } from "lucide-react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -271,6 +276,32 @@ const Detail = ({ icon: Icon, label, value }) => (
 );
 
 /* ================= Main Clients Component ================= */
+/* =========================================================
+   HERO (top section) — decorative config only
+========================================================= */
+const cmHeroItem = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const CM_FLOATERS = [
+  { Icon: UserRound, className: "top-8 left-[8%]", delay: "0s" },
+  { Icon: Contact, className: "top-[44%] left-[46%]", delay: "-2.4s" },
+  { Icon: Handshake, className: "top-10 right-[4%]", delay: "-4.2s" },
+  { Icon: MessagesSquare, className: "bottom-8 left-[14%]", delay: "-1.3s" },
+  { Icon: Building2, className: "bottom-10 right-[10%] scale-90 opacity-80", delay: "-3.4s" },
+];
+
+/* Hub-and-spoke client network in a 600x260 viewBox; node 0 is the CRM hub */
+const CM_NET_NODES = [
+  [440, 130], [340, 60], [520, 45], [575, 130], [530, 215],
+  [370, 210], [280, 135], [460, 245],
+];
+const CM_NET_LINKS = [
+  [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6],
+  [1, 2], [2, 3], [4, 7], [5, 7], [1, 6], [5, 6],
+];
+
 export default function Clients() {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -430,31 +461,89 @@ useEffect(() => {
     <div className="space-y-6">
 
       {/* ================= Enterprise Header ================= */}
-<div className="relative overflow-hidden shadow-xl p-7 rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-900 to-blue-900">
+<div className="relative overflow-hidden shadow-xl cm-hero p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-900 to-blue-900 ring-1 ring-white/10">
 
-  {/* Background Glow */}
-  <div className="absolute rounded-full w-72 h-72 -right-20 -top-20 bg-blue-500/20 blur-3xl" />
-  <div className="absolute rounded-full w-72 h-72 -left-20 -bottom-20 bg-indigo-500/20 blur-3xl" />
+  {/* Background: soft lighting + client relationship network (decorative) */}
+  <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+    <div className="absolute rounded-full cm-hero-glow w-72 h-72 -right-20 -top-20 bg-blue-500/20 blur-3xl" />
+    <div className="absolute rounded-full cm-hero-glow cm-hero-glow--alt w-72 h-72 -left-20 -bottom-20 bg-indigo-500/20 blur-3xl" />
+    <div className="absolute w-56 h-56 rounded-full cm-hero-glow cm-hero-glow--soft top-1/3 left-1/2 bg-violet-500/10 blur-3xl" />
+    <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/50 to-transparent" />
+    <svg
+      className="absolute inset-y-0 right-0 w-full h-full cm-hero-net md:w-2/3"
+      viewBox="0 0 600 260"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      {CM_NET_LINKS.map(([a, b], i) => (
+        <line
+          key={`l${i}`}
+          x1={CM_NET_NODES[a][0]}
+          y1={CM_NET_NODES[a][1]}
+          x2={CM_NET_NODES[b][0]}
+          y2={CM_NET_NODES[b][1]}
+          className={a === 0 ? "cm-hero-spoke" : "cm-hero-link"}
+          style={{ animationDelay: `${-i * 0.6}s` }}
+        />
+      ))}
+      {CM_NET_NODES.map(([x, y], i) => (
+        <g key={`n${i}`}>
+          <circle
+            cx={x}
+            cy={y}
+            r={i === 0 ? 12 : 7}
+            className="cm-hero-node-halo"
+            style={{ animationDelay: `${-i * 0.5}s` }}
+          />
+          <circle cx={x} cy={y} r={i === 0 ? 4 : 2.4} className={i === 0 ? "cm-hero-hub" : "cm-hero-node"} />
+        </g>
+      ))}
+    </svg>
+  </div>
+
+  {/* Floating customer / profile icons (decorative, wide screens only) */}
+  <div aria-hidden="true" className="absolute inset-y-0 hidden pointer-events-none right-[22rem] w-[16%] 2xl:block">
+    {CM_FLOATERS.map(({ Icon, className, delay }) => (
+      <span
+        key={className}
+        className={`cm-hero-float absolute grid w-9 h-9 border place-items-center rounded-xl border-blue-300/20 bg-white/5 text-blue-200 backdrop-blur-md ${className}`}
+        style={{ animationDelay: delay }}
+      >
+        <Icon size={16} />
+      </span>
+    ))}
+  </div>
 
 
   <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
 
     {/* Title Section */}
-    <div className="flex items-start gap-4">
+    <motion.div
+      className="flex items-start gap-4"
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+    >
 
       {/* Icon */}
-      <div className="flex items-center justify-center border w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-xl border-white/20">
+      <motion.div
+        variants={cmHeroItem}
+        className="relative flex items-center justify-center border shadow-lg w-14 h-14 shrink-0 rounded-2xl bg-white/10 backdrop-blur-xl border-white/20 shadow-blue-500/20"
+      >
+        <span aria-hidden="true" className="absolute inset-0 rounded-2xl cm-hero-ring" />
         <UsersIcon size={28} className="text-white" />
-      </div>
+      </motion.div>
 
 
-      <div>
+      <div className="min-w-0">
 
-        <div className="flex flex-wrap items-center gap-3">
+        <motion.div variants={cmHeroItem} className="flex flex-wrap items-center gap-3">
 
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            Client Management
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Client{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 via-indigo-200 to-violet-200">
+              Management
+            </span>
           </h1>
 
 
@@ -462,58 +551,73 @@ useEffect(() => {
             ReadyTech Solutions
           </span>
 
-        </div>
+        </motion.div>
 
 
-        <p className="mt-2 text-sm text-slate-300">
+        <motion.p variants={cmHeroItem} className="max-w-2xl mt-2 text-sm leading-relaxed text-slate-300">
           Manage clients, communications, business relationships and activities
           from a centralized CRM workspace.
-        </p>
+        </motion.p>
 
 
-        <p className="mt-2 text-xs text-indigo-200">
+        <motion.p variants={cmHeroItem} className="max-w-2xl mt-2 text-xs text-indigo-200">
           Designed for ReadyTech Solutions CRM ecosystem to maintain
           client records, improve engagement tracking and support scalable
           business operations.
-        </p>
+        </motion.p>
 
 
         {/* Status Badges */}
-        <div className="flex flex-wrap gap-2 mt-4">
+        <motion.div variants={cmHeroItem} className="flex flex-wrap gap-2 mt-4">
 
-          <span className="px-3 py-1 text-xs font-medium text-green-300 border rounded-full bg-green-400/10 border-green-400/20">
-            ● Client Database Active
+          <span
+            className="cm-hero-chip inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-green-300 border rounded-full bg-green-400/10 border-green-400/20 hover:border-green-300/50 hover:shadow-[0_0_16px_-4px_rgba(74,222,128,0.5)]"
+            aria-busy={loading}
+          >
+            {/* Dot blinks only while the client list is actually being fetched */}
+            <span
+              aria-hidden="true"
+              className={`w-1.5 h-1.5 rounded-full bg-green-400 ${loading ? "cm-hero-sync" : ""}`}
+            />
+            Client Database Active
           </span>
 
 
-          <span className="px-3 py-1 text-xs font-medium text-purple-300 border rounded-full bg-purple-400/10 border-purple-400/20">
+          <span className="cm-hero-chip group inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-purple-300 border rounded-full bg-purple-400/10 border-purple-400/20 hover:border-purple-300/50 hover:shadow-[0_0_16px_-4px_rgba(192,132,252,0.5)]">
+            <Handshake size={12} aria-hidden="true" className="transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" />
             CRM Relationship Hub
           </span>
 
 
-          <span className="px-3 py-1 text-xs font-medium text-blue-300 border rounded-full bg-blue-400/10 border-blue-400/20">
+          <span className="cm-hero-chip group inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-blue-300 border rounded-full bg-blue-400/10 border-blue-400/20 hover:border-blue-300/50 hover:shadow-[0_0_16px_-4px_rgba(96,165,250,0.5)]">
+            <BadgeCheck size={12} aria-hidden="true" className="transition-transform duration-300 group-hover:scale-110" />
             Enterprise Ready
           </span>
 
-        </div>
+        </motion.div>
 
       </div>
 
-    </div>
+    </motion.div>
 
 
 
 
     {/* Actions */}
-    <div className="flex flex-wrap gap-3">
+    <motion.div
+      className="flex flex-wrap gap-3"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: 0.3, ease: "easeOut" }}
+    >
 
       <button
         onClick={fetchClients}
-        className="flex items-center gap-2 px-5 py-3 text-sm font-medium text-white transition border rounded-2xl bg-white/10 backdrop-blur-xl border-white/20 hover:bg-white/20"
+        className="flex items-center gap-2 px-5 py-3 text-sm font-medium text-white transition duration-300 border group rounded-2xl bg-white/10 backdrop-blur-xl border-white/20 hover:bg-white/20 hover:border-white/35 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/20 active:translate-y-0 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
       >
         <RefreshCw
           size={17}
-          className={loading ? "animate-spin" : ""}
+          className={loading ? "animate-spin" : "transition-transform duration-500 group-hover:rotate-180"}
         />
 
         Refresh
@@ -527,27 +631,35 @@ useEffect(() => {
           setDrawerOpen(true);
         }}
         className="
+          group relative overflow-hidden rt-hero-cta
           flex items-center gap-2
           px-5 py-3
           text-sm font-semibold
           text-white
-          transition-all
+          transition-all duration-300
           shadow-lg
           rounded-2xl
           bg-gradient-to-r
           from-blue-600
           via-indigo-600
           to-purple-600
+          hover:shadow-xl
           hover:shadow-indigo-500/30
           hover:scale-[1.02]
+          hover:-translate-y-0.5
+          active:scale-[0.97]
+          active:translate-y-0
+          focus:outline-none
+          focus-visible:ring-2
+          focus-visible:ring-indigo-300
         "
       >
-        <Plus size={18} />
+        <Plus size={18} className="transition-transform duration-300 group-hover:rotate-90" />
 
         Add New Client
       </button>
 
-    </div>
+    </motion.div>
 
 
   </div>

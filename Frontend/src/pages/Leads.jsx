@@ -43,6 +43,12 @@ import {
   MessageCircle,
   Send,
   Loader2,
+  UserPlus,
+  Magnet,
+  Funnel,
+  Handshake,
+  Workflow,
+  HeartHandshake,
 } from "lucide-react";
 
 import LeadAIAssistant from "../components/LeadAIAssistant";
@@ -187,6 +193,49 @@ const priorityOf = (lead) =>
 /* =========================================================
    MAIN COMPONENT
 ========================================================= */
+
+/* =========================================================
+   HERO + KPI presentation helpers (decorative / formatting only)
+========================================================= */
+const ldNum = (n) => Number(n || 0).toLocaleString("en-IN");
+const ldShare = (part, total) => (total ? Math.round((part / total) * 100) : 0);
+
+const ldHeroItem = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const ldKpiItem = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const LD_HIGHLIGHTS = [
+  { label: "Lead Tracking", Icon: Target },
+  { label: "Sales Pipeline", Icon: Funnel },
+  { label: "CRM Automation", Icon: Workflow },
+  { label: "Customer Engagement", Icon: HeartHandshake },
+  { label: "Analytics Dashboard", Icon: BarChart3 },
+];
+
+const LD_FLOATERS = [
+  { Icon: UserPlus, className: "top-8 left-[6%]", delay: "0s" },
+  { Icon: Magnet, className: "top-[46%] left-[46%]", delay: "-2.2s" },
+  { Icon: Funnel, className: "top-12 right-[2%]", delay: "-4.1s" },
+  { Icon: Handshake, className: "bottom-6 left-[16%] scale-90 opacity-80", delay: "-1.4s" },
+];
+
+/* Funnel geometry in a 600x260 viewBox */
+const LD_FUNNEL_X = 480;
+const LD_STAGES = [
+  { y: 18, w: 150 },
+  { y: 60, w: 118 },
+  { y: 102, w: 86 },
+  { y: 144, w: 54 },
+];
+const LD_SOURCES = [
+  [250, 30], [290, 90], [240, 150], [320, 200],
+];
 
 export default function Leads() {
   const [leads, setLeads] = useState([]);
@@ -1061,6 +1110,23 @@ const fetchActivities = async (leadId) => {
         )
       : 0;
 
+  /* Presentation-only: leads created in the current calendar month */
+  const leadsThisMonth = useMemo(() => {
+    const now = new Date();
+    return leads.filter((lead) => {
+      const d = lead.createdAt ? new Date(lead.createdAt) : null;
+      return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+  }, [leads]);
+
+  /* Hero sync status: stamp the time whenever a lead fetch finishes */
+  const [leadsSyncedAt, setLeadsSyncedAt] = useState(null);
+  const wasLoadingRef = useRef(false);
+  useEffect(() => {
+    if (wasLoadingRef.current && !loading) setLeadsSyncedAt(new Date());
+    wasLoadingRef.current = loading;
+  }, [loading]);
+
   /* =========================================================
      CLEAR FILTERS
   ========================================================= */
@@ -1112,40 +1178,111 @@ const fetchActivities = async (leadId) => {
           HERO
       ===================================================== */}
 
-      <div className="relative overflow-hidden text-white shadow-2xl rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900">
+      <div className="relative overflow-hidden text-white shadow-2xl ld-hero rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 ring-1 ring-white/10">
 
-        <div className="absolute rounded-full -right-28 -top-28 h-80 w-80 bg-indigo-500/20 blur-3xl" />
+        {/* Backdrop: navy/blue/violet lighting + lead pipeline funnel (decorative) */}
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+          <div className="absolute rounded-full ld-hero-glow -right-28 -top-28 h-80 w-80 bg-indigo-500/25 blur-3xl" />
+          <div className="absolute rounded-full ld-hero-glow ld-hero-glow--alt -bottom-24 -left-24 h-72 w-72 bg-violet-500/15 blur-3xl" />
+          <div className="absolute w-64 h-64 rounded-full ld-hero-glow ld-hero-glow--soft top-1/4 left-1/3 bg-blue-500/10 blur-3xl" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.08),transparent_45%)]" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-300/50 to-transparent" />
+          <svg
+            className="absolute top-0 right-0 w-full h-[70%] ld-hero-net md:w-2/3"
+            viewBox="0 0 600 260"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            {/* Incoming lead sources feeding the funnel */}
+            {LD_SOURCES.map(([x, y], i) => (
+              <g key={`s${i}`}>
+                <path
+                  d={`M${x},${y} C${x + 50},${y} ${LD_FUNNEL_X - 70},34 ${LD_FUNNEL_X - 58},34`}
+                  className="ld-hero-link"
+                  style={{ animationDelay: `${-i * 0.8}s` }}
+                />
+                <circle cx={x} cy={y} r="7" className="ld-hero-node-halo" style={{ animationDelay: `${-i * 0.6}s` }} />
+                <circle cx={x} cy={y} r="2.4" className="ld-hero-node" />
+              </g>
+            ))}
+            {/* Funnel stages */}
+            {LD_STAGES.map(({ y, w }, i) => (
+              <rect
+                key={`f${i}`}
+                x={LD_FUNNEL_X - w / 2}
+                y={y}
+                width={w}
+                height="34"
+                rx="8"
+                className="ld-hero-stage"
+                style={{ animationDelay: `${i * 0.5}s` }}
+              />
+            ))}
+            {/* Leads flowing down the pipeline */}
+            {[0, 1, 2, 3].map((i) => (
+              <circle
+                key={`p${i}`}
+                cx={LD_FUNNEL_X + (i % 2 ? 6 : -6)}
+                cy="34"
+                r="2.6"
+                className="ld-hero-drop"
+                style={{ animationDelay: `${i * 0.9}s` }}
+              />
+            ))}
+          </svg>
+        </div>
 
-        <div className="absolute rounded-full -bottom-24 -left-24 h-72 w-72 bg-violet-500/10 blur-3xl" />
-
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.08),transparent_45%)]" />
+        {/* Floating lead-related icons (decorative, wide screens only) */}
+        <div aria-hidden="true" className="absolute top-0 hidden h-64 pointer-events-none right-[23rem] w-[14%] 2xl:block">
+          {LD_FLOATERS.map(({ Icon, className, delay }) => (
+            <span
+              key={className}
+              className={`ld-hero-float absolute grid w-9 h-9 border place-items-center rounded-xl border-indigo-300/20 bg-white/5 text-indigo-200 backdrop-blur-md ${className}`}
+              style={{ animationDelay: delay }}
+            >
+              <Icon size={16} />
+            </span>
+          ))}
+        </div>
 
         <div className="relative p-6 sm:p-8">
 
           <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
 
-            <div className="space-y-5">
+            <motion.div
+              className="space-y-5"
+              initial="hidden"
+              animate="show"
+              variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+            >
 
-              <div className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-wider uppercase border rounded-full border-white/10 bg-white/10 backdrop-blur">
+              <motion.div
+                variants={ldHeroItem}
+                className="relative inline-flex items-center gap-2 px-4 py-2 overflow-hidden text-xs font-semibold tracking-wider uppercase border rounded-full rt-hero-badge border-white/10 bg-white/10 backdrop-blur"
+              >
 
                 <Sparkles size={13} />
 
                 ReadyTech Solutions CRM
 
-              </div>
+              </motion.div>
 
-              <div className="flex items-start gap-4">
+              <motion.div variants={ldHeroItem} className="flex items-start gap-4">
 
-                <div className="flex items-center justify-center w-16 h-16 shadow-xl rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600">
+                <div className="relative flex items-center justify-center w-14 h-14 shadow-xl sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 via-blue-500 to-violet-600 shadow-indigo-500/30">
+
+                  <span aria-hidden="true" className="absolute inset-0 rounded-2xl ld-hero-ring" />
 
                   <Users size={30} />
 
                 </div>
 
-                <div>
+                <div className="min-w-0">
 
-                  <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
-                    Lead Management
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+                    Lead{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 via-indigo-200 to-violet-200">
+                      Management
+                    </span>
                   </h1>
 
                   <p className="max-w-3xl mt-3 text-sm leading-7 text-slate-300">
@@ -1159,48 +1296,60 @@ const fetchActivities = async (leadId) => {
 
                 </div>
 
-              </div>
+              </motion.div>
 
-              <div className="flex flex-wrap gap-3">
+              <motion.div variants={ldHeroItem} className="flex flex-wrap gap-2 sm:gap-3">
 
-                {[
-                  "Lead Tracking",
-                  "Sales Pipeline",
-                  "CRM Automation",
-                  "Customer Engagement",
-                  "Analytics Dashboard",
-                ].map((item) => (
+                {LD_HIGHLIGHTS.map(({ label, Icon }) => (
                   <span
-                    key={item}
-                    className="px-3 py-1 text-xs font-medium border rounded-full border-white/10 bg-white/10 backdrop-blur"
+                    key={label}
+                    className="ld-hero-chip group inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium border rounded-full border-white/10 bg-white/10 backdrop-blur hover:border-indigo-300/40 hover:bg-white/[0.15] hover:shadow-[0_0_16px_-4px_rgba(129,140,248,0.55)]"
                   >
-                    {item}
+                    <Icon size={12} aria-hidden="true" className="transition-transform duration-300 text-indigo-200 group-hover:scale-110" />
+                    {label}
                   </span>
                 ))}
 
-              </div>
+              </motion.div>
 
-            </div>
+            </motion.div>
 
-            <div className="flex flex-col gap-5">
+            <motion.div
+              className="flex flex-col gap-5 lg:w-80 shrink-0"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.3, ease: "easeOut" }}
+            >
 
-              <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
+              {/* Real sync state of the lead list (no hardcoded "online" claim) */}
+              <div className="p-5 transition-colors duration-300 border rounded-2xl border-white/10 bg-white/10 backdrop-blur hover:border-white/20" aria-live="polite">
 
                 <div className="flex items-center gap-2">
 
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span
+                    aria-hidden="true"
+                    className={`w-2.5 h-2.5 rounded-full ${loading ? "bg-amber-300 ld-hero-sync" : leadsSyncedAt ? "bg-emerald-400" : "bg-slate-500"}`}
+                  />
 
                   <span className="text-sm font-semibold">
-                    CRM Services Online
+                    {loading ? "Syncing leads…" : leadsSyncedAt ? "Lead data loaded" : "Awaiting first sync"}
                   </span>
 
                 </div>
 
-                <p className="mt-2 text-xs text-slate-300">
-                  Lead synchronization and
-                  customer workflows are
-                  operating normally.
-                </p>
+                <motion.p
+                  key={loading ? "loading" : leadsSyncedAt ? leadsSyncedAt.getTime() : "none"}
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="mt-2 text-xs text-slate-300 tabular-nums"
+                >
+                  {loading
+                    ? "Fetching the latest lead records…"
+                    : leadsSyncedAt
+                    ? `${totalLeads.toLocaleString("en-IN")} records · refreshed ${leadsSyncedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`
+                    : "Lead records will appear once loaded."}
+                </motion.p>
 
               </div>
 
@@ -1208,14 +1357,14 @@ const fetchActivities = async (leadId) => {
 
                 <button
                   onClick={fetchLeads}
-                  className="flex items-center gap-2 px-5 py-3 text-sm font-medium transition rounded-xl bg-white/10 backdrop-blur hover:bg-white/20"
+                  className="flex items-center gap-2 px-5 py-3 text-sm font-medium transition-all duration-300 border group rounded-xl border-white/10 bg-white/10 backdrop-blur hover:bg-white/20 hover:border-indigo-300/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/20 active:translate-y-0 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
                 >
                   <RefreshCw
                     size={16}
                     className={
                       loading
                         ? "animate-spin"
-                        : ""
+                        : "transition-transform duration-500 group-hover:rotate-180"
                     }
                   />
 
@@ -1224,22 +1373,27 @@ const fetchActivities = async (leadId) => {
 
                 <button
                   onClick={openCreateDrawer}
-                  className="flex items-center gap-2 px-5 py-3 text-sm font-semibold transition bg-white shadow-lg rounded-xl text-slate-900 hover:-translate-y-0.5 hover:bg-slate-100"
+                  className="relative flex items-center gap-2 px-5 py-3 overflow-hidden text-sm font-semibold transition-all duration-300 bg-white shadow-lg group rt-hero-cta rounded-xl text-slate-900 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-xl hover:shadow-indigo-500/25 active:translate-y-0 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
                 >
-                  <Plus size={16} />
+                  <Plus size={16} className="transition-transform duration-300 group-hover:rotate-90" />
 
                   Add New Lead
                 </button>
 
               </div>
 
-            </div>
+            </motion.div>
 
           </div>
 
           {/* HERO STATS */}
 
-          <div className="grid gap-4 pt-6 mt-8 border-t border-white/10 sm:grid-cols-2 xl:grid-cols-4">
+          <motion.div
+            className="grid gap-4 pt-6 mt-8 border-t border-white/10 sm:grid-cols-2 xl:grid-cols-4"
+            initial="hidden"
+            animate="show"
+            variants={{ show: { transition: { staggerChildren: 0.06, delayChildren: 0.2 } } }}
+          >
 
             <HeroStat
               label="Total Leads"
@@ -1261,7 +1415,7 @@ const fetchActivities = async (leadId) => {
               value={wonLeads}
             />
 
-          </div>
+          </motion.div>
 
         </div>
       </div>
@@ -1270,7 +1424,12 @@ const fetchActivities = async (leadId) => {
           KPI
       ===================================================== */}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <motion.div
+        className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"
+        initial="hidden"
+        animate="show"
+        variants={{ show: { transition: { staggerChildren: 0.07 } } }}
+      >
 
         <Kpi
           title="Total Leads"
@@ -1278,8 +1437,8 @@ const fetchActivities = async (leadId) => {
           icon={Users}
           accent="indigo"
           hint="All captured prospects"
-          trend="Live"
-          trendType="up"
+          trend={`${ldNum(leadsThisMonth)} added this month`}
+          trendType="neutral"
         />
 
         <Kpi
@@ -1288,8 +1447,8 @@ const fetchActivities = async (leadId) => {
           icon={TrendingUp}
           accent="blue"
           hint="Awaiting first contact"
-          trend="Pipeline"
-          trendType="up"
+          trend={`${ldShare(newLeads, totalLeads)}% of all leads`}
+          trendType="neutral"
         />
 
         <Kpi
@@ -1298,21 +1457,22 @@ const fetchActivities = async (leadId) => {
           icon={CheckCircle}
           accent="emerald"
           hint="Sales-ready opportunities"
-          trend="Qualified"
-          trendType="up"
+          trend={`${ldShare(qualifiedLeads, totalLeads)}% of all leads`}
+          trendType="neutral"
         />
 
         <Kpi
           title="Conversion Rate"
-          value={`${conversionRate}%`}
+          value={conversionRate}
+          format={(v) => `${v}%`}
           icon={Target}
           accent="violet"
           hint="Won vs Total Leads"
-          trend={`${wonLeads} Won`}
+          trend={`${ldNum(wonLeads)} Won`}
           trendType="neutral"
         />
 
-      </div>
+      </motion.div>
 
       {/* =====================================================
           FILTERS
@@ -4403,18 +4563,19 @@ function HeroStat({
   label,
   value,
 }) {
+  const shown = useLeadCountUp(value);
   return (
-    <div>
+    <motion.div variants={ldKpiItem}>
 
       <p className="text-xs tracking-wide uppercase text-slate-400">
         {label}
       </p>
 
-      <h3 className="mt-1 text-2xl font-bold">
-        {value}
+      <h3 className="mt-1 text-2xl font-bold tabular-nums">
+        {ldNum(shown)}
       </h3>
 
-    </div>
+    </motion.div>
   );
 }
 
@@ -4425,6 +4586,7 @@ function HeroStat({
 function Kpi({
   title,
   value,
+  format = ldNum,
   icon: Icon,
   accent = "indigo",
   hint,
@@ -4448,23 +4610,34 @@ function Kpi({
       "from-red-500 to-rose-700",
   };
 
+  const shown = useLeadCountUp(value);
+
   return (
-    <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-3xl border-slate-200 hover:-translate-y-1 hover:shadow-xl">
+    <motion.div
+      variants={ldKpiItem}
+      whileHover={{ y: -4, transition: { duration: 0.25, ease: "easeOut" } }}
+      className="relative p-6 overflow-hidden bg-white border shadow-sm group rounded-3xl border-slate-200 transition-[box-shadow,border-color] duration-300 hover:shadow-xl hover:shadow-slate-900/10 hover:border-slate-300"
+    >
+
+      <span
+        aria-hidden="true"
+        className={`ld-kpi-bar absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${gradients[accent]} opacity-50 transition-opacity duration-300 group-hover:opacity-100`}
+      />
 
       <div
-        className={`absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gradient-to-br ${gradients[accent]} opacity-10 blur-3xl`}
+        className={`absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gradient-to-br ${gradients[accent]} opacity-10 blur-3xl transition-opacity duration-300 group-hover:opacity-25`}
       />
 
       <div className="relative flex items-start justify-between">
 
-        <div>
+        <div className="min-w-0">
 
           <p className="text-sm font-medium text-slate-500">
             {title}
           </p>
 
-          <h2 className="mt-3 text-3xl font-bold text-slate-900">
-            {value}
+          <h2 className="mt-3 text-3xl font-bold truncate text-slate-900 tabular-nums">
+            {format(shown)}
           </h2>
 
           <p className="mt-2 text-xs text-slate-500">
@@ -4485,16 +4658,51 @@ function Kpi({
 
         </div>
 
-        <div
-          className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradients[accent]} text-white shadow-lg transition-transform duration-300 group-hover:scale-110`}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.4, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${gradients[accent]} text-white shadow-lg`}
         >
-          <Icon size={24} />
-        </div>
+          <Icon size={24} className="transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
+        </motion.div>
 
       </div>
 
-    </div>
+    </motion.div>
   );
+}
+
+/* Eased count-up (700ms) from the previously shown value to the real value.
+   Re-animates only when the value actually changes (e.g. after a refresh). */
+function useLeadCountUp(target, duration = 700) {
+  const end = Number(target) || 0;
+  const [val, setVal] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const from = fromRef.current;
+    if (reduce || from === end) {
+      fromRef.current = end;
+      setVal(end);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = t < 1 ? Math.round(from + (end - from) * eased) : end;
+      fromRef.current = v;
+      setVal(v);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [end, duration]);
+
+  return val;
 }
 
 /* =========================================================

@@ -4,6 +4,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import auth from "../middlewares/auth.js";
+import role from "../middlewares/role.js";
 import {
   mailCtx, summary, listMessages, listConversations, getThread, getMessage, updateFlags,
   deleteMessage, setLinks, getAttachment, saveDraft, sendMessage, searchLinkTargets,
@@ -11,7 +12,8 @@ import {
 import { syncWorkspace } from "../services/mail/gmailSync.service.js";
 
 const router = express.Router();
-router.use(auth);
+// Business mailbox is staff-only: customer (client) logins get 403
+router.use(auth, role("admin", "employee"));
 
 /* Expected errors carry a status and a user-safe message; anything else is logged */
 const handle = (fn) => async (req, res) => {

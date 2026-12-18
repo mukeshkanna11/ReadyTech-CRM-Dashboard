@@ -2,6 +2,9 @@ import mongoose from "mongoose";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import Activity from "../models/Activity.js";
 import AuditLog from "../models/AuditLog.js";
+import { triggerAutomation } from "../utils/automationEvents.js";
+import { activityAccessFilter, withAccess } from "../utils/recordAccess.js";
+import { isWorkspaceAssignee, ASSIGNEE_ERROR, assigneePopulate } from "../utils/workspaceAssignee.js";
 
 /* =========================================================
    GET ALL ACTIVITIES
@@ -116,18 +119,19 @@ export const getActivities = async (req, res) => {
     const pageLimit = Math.min(Math.max(Number(limit), 1), 100);
 
     const skip = (pageNumber - 1) * pageLimit;
+    const scoped = withAccess(query, activityAccessFilter(req.user));
 
     const [activities, total] = await Promise.all([
-      Activity.find(query)
+      Activity.find(scoped)
         .populate("lead", "name email phone company status")
         .populate("opportunity", "title stage value")
-        .populate("assignedTo", "name email")
+        .populate(assigneePopulate("name email"))
         .populate("createdBy", "name email")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageLimit),
 
-      Activity.countDocuments(query),
+      Activity.countDocuments(scoped),
     ]);
 
     return res.status(200).json({
@@ -169,7 +173,7 @@ export const getActivity = async (req, res) => {
     const activity = await Activity.findById(id)
       .populate("lead", "name email phone company status")
       .populate("opportunity", "title stage value")
-      .populate("assignedTo", "name email")
+      .populate(assigneePopulate("name email"))
       .populate("createdBy", "name email");
 
     if (!activity) {
@@ -256,6 +260,10 @@ export const createActivity = async (req, res) => {
       });
     }
 
+    if (!(await isWorkspaceAssignee(assignedTo))) {
+      return res.status(400).json(ASSIGNEE_ERROR);
+    }
+
     // -----------------------------------------------------
     // Create
     // -----------------------------------------------------
@@ -310,8 +318,16 @@ export const createActivity = async (req, res) => {
     )
       .populate("lead", "name email phone company status")
       .populate("opportunity", "title stage value")
-      .populate("assignedTo", "name email")
+      .populate(assigneePopulate("name email"))
       .populate("createdBy", "name email");
+
+    await triggerAutomation({
+      module: "Activity",
+      event: "created",
+      record: activity.toObject(),
+      recordId: activity._id,
+      userId: req.user._id,
+    });
 
     return res.status(201).json({
       success: true,
@@ -353,6 +369,14 @@ export const updateActivity = async (req, res) => {
     }
 
     const oldValue = activity.toObject();
+
+    if (
+      req.body.assignedTo !== undefined &&
+      String(req.body.assignedTo ?? "") !== String(activity.assignedTo ?? "") &&
+      !(await isWorkspaceAssignee(req.body.assignedTo))
+    ) {
+      return res.status(400).json(ASSIGNEE_ERROR);
+    }
 
     const allowedFields = [
       "type",
@@ -427,8 +451,31 @@ export const updateActivity = async (req, res) => {
     )
       .populate("lead", "name email phone company status")
       .populate("opportunity", "title stage value")
-      .populate("assignedTo", "name email")
+      .populate(assigneePopulate("name email"))
       .populate("createdBy", "name email");
+
+    await triggerAutomation({
+      module: "Activity",
+      event: "updated",
+      record: activity.toObject(),
+      recordId: activity._id,
+      userId: req.user._id,
+    });
+
+    if (Boolean(oldValue.done) !== Boolean(activity.done)) {
+      await triggerAutomation({
+        module: "Activity",
+        event: "statusChanged",
+        record: activity.toObject(),
+        recordId: activity._id,
+        userId: req.user._id,
+        metadata: {
+          field: "done",
+          fromValue: Boolean(oldValue.done),
+          toValue: Boolean(activity.done),
+        },
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -511,8 +558,29 @@ export const completeActivity = async (req, res) => {
     )
       .populate("lead", "name email phone company status")
       .populate("opportunity", "title stage value")
-      .populate("assignedTo", "name email")
+      .populate(assigneePopulate("name email"))
       .populate("createdBy", "name email");
+
+    await triggerAutomation({
+      module: "Activity",
+      event: "updated",
+      record: activity.toObject(),
+      recordId: activity._id,
+      userId: req.user._id,
+    });
+
+    await triggerAutomation({
+      module: "Activity",
+      event: "statusChanged",
+      record: activity.toObject(),
+      recordId: activity._id,
+      userId: req.user._id,
+      metadata: {
+        field: "done",
+        fromValue: false,
+        toValue: true,
+      },
+    });
 
     return res.status(200).json({
       success: true,
@@ -664,7 +732,7 @@ export const getLeadTimeline = async (req, res) => {
     const activities = await Activity.find({
       lead: leadId,
     })
-      .populate("assignedTo", "name email")
+      .populate(assigneePopulate("name email"))
       .populate("createdBy", "name email")
       .sort({ createdAt: -1 });
 

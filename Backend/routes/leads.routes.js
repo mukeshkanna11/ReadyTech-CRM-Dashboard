@@ -1,6 +1,7 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
 import role from "../middlewares/role.js";
+import validateObjectId from "../middlewares/validateObjectId.js";
 const staff = role("admin", "employee");
 const adminOnly = role("admin");
 import rateLimit from "express-rate-limit";
@@ -21,6 +22,7 @@ import {
   getLeadTimeline,
 } from "../controllers/leads.controller.js";
 import { sendLeadMessage } from "../controllers/leadMessage.controller.js";
+import { leadAccess } from "../utils/recordAccess.js";
 
 const router = express.Router();
 
@@ -28,12 +30,12 @@ router.get("/", auth, staff, listLeads);
 router.post("/", auth, staff, createLead);
 router.post("/public", publicLeadLimiter, createPublicLead);
 
-router.get("/:id", auth, staff, getLead);
-router.put("/:id", auth, staff, updateLead);
-router.delete("/:id", auth, adminOnly, deleteLead);
+router.get("/:id", auth, staff, validateObjectId, leadAccess(), getLead);
+router.put("/:id", auth, staff, validateObjectId, leadAccess(), updateLead);
+router.delete("/:id", auth, adminOnly, validateObjectId, deleteLead);
 
-router.post("/:id/convert", auth, staff, convertLead);
-router.get("/:id/timeline", auth, staff, getLeadTimeline);
-router.post("/:id/message", auth, staff, sendLeadMessage);
+router.post("/:id/convert", auth, staff, validateObjectId, leadAccess(), convertLead);
+router.get("/:id/timeline", auth, staff, validateObjectId, leadAccess(), getLeadTimeline);
+router.post("/:id/message", auth, staff, validateObjectId, leadAccess(), sendLeadMessage);
 
 export default router;

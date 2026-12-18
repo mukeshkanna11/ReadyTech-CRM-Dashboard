@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { motion, MotionConfig, LayoutGroup } from "framer-motion";
 import {
   Menu,
   Bell,
@@ -72,8 +73,10 @@ export default function DashboardLayout() {
       >
         <Topbar onMenu={() => setSidebarOpen(!sidebarOpen)} />
 
-        <main className="flex-1 p-4 overflow-y-auto md:p-6">
-          <Outlet />
+        <main className="relative flex-1 p-4 overflow-y-auto md:p-6">
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
         </main>
       </div>
 
@@ -166,13 +169,17 @@ function Sidebar({ open }) {
       </div>
 
       {/* MENU (only this scrolls) */}
-      <nav className="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-x-hidden overflow-y-auto">
-        <NavItem open={open} to="/dashboard" icon={LayoutDashboard} label="Dashboard" />
-        <NavGroup open={open} title="CRM" icon={Users} items={CRM_LINKS} expanded={crmOpen} onToggle={() => setCrmOpen(!crmOpen)} />
-        <NavGroup open={open} title="ERP" icon={Layers} items={ERP_LINKS} expanded={erpOpen} onToggle={() => setErpOpen(!erpOpen)} />
-        <NavGroup open={open} title="AI Tools" icon={Sparkles} items={AI_LINKS} expanded={aiOpen} onToggle={() => setAiOpen(!aiOpen)} />
-        <NavGroup open={open} title="Integrations" icon={Plug} items={INTEGRATION_LINKS} expanded={integrationsOpen} onToggle={() => setIntegrationsOpen(!integrationsOpen)} />
-      </nav>
+      <MotionConfig reducedMotion="user">
+        <LayoutGroup id="rt-sidebar">
+          <nav className="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-x-hidden overflow-y-auto">
+            <NavItem open={open} to="/dashboard" icon={LayoutDashboard} label="Dashboard" theme="core" />
+            <NavGroup open={open} theme="crm" title="CRM" icon={Users} items={CRM_LINKS} expanded={crmOpen} onToggle={() => setCrmOpen(!crmOpen)} />
+            <NavGroup open={open} theme="erp" title="ERP" icon={Layers} items={ERP_LINKS} expanded={erpOpen} onToggle={() => setErpOpen(!erpOpen)} />
+            <NavGroup open={open} theme="ai" title="AI Tools" icon={Sparkles} items={AI_LINKS} expanded={aiOpen} onToggle={() => setAiOpen(!aiOpen)} />
+            <NavGroup open={open} theme="int" title="Integrations" icon={Plug} items={INTEGRATION_LINKS} expanded={integrationsOpen} onToggle={() => setIntegrationsOpen(!integrationsOpen)} />
+          </nav>
+        </LayoutGroup>
+      </MotionConfig>
 
       {/* FOOTER (fixed bottom) */}
       <div className="p-3 border-t shrink-0 border-white/10">
@@ -190,14 +197,89 @@ function Sidebar({ open }) {
 }
 
 /* =========================================================
+   NAV THEMES — per-section accent for active/hover states
+========================================================= */
+const NAV_THEME = {
+  core: {
+    pill: "bg-indigo-500/20 ring-indigo-400/20",
+    bar: "rt-nav-bar--core",
+    icon: "text-indigo-300",
+    hover: "group-hover:text-indigo-300",
+    header: "group-hover:text-indigo-300",
+  },
+  crm: {
+    pill: "bg-blue-500/15 ring-blue-400/20",
+    bar: "rt-nav-bar--crm",
+    icon: "text-blue-300",
+    hover: "group-hover:text-blue-300",
+    header: "group-hover:text-blue-300",
+  },
+  erp: {
+    pill: "bg-teal-500/15 ring-teal-400/20",
+    bar: "rt-nav-bar--erp",
+    icon: "text-teal-300",
+    hover: "group-hover:text-teal-300",
+    header: "group-hover:text-teal-300",
+  },
+  ai: {
+    pill: "bg-violet-500/15 ring-violet-400/25",
+    bar: "rt-nav-bar--ai",
+    icon: "text-violet-300 rt-nav-ai-glow",
+    hover: "group-hover:text-violet-300",
+    header: "group-hover:text-violet-300",
+  },
+  int: {
+    pill: "bg-cyan-500/15 ring-cyan-400/20",
+    bar: "rt-nav-bar--int",
+    icon: "text-cyan-300",
+    hover: "group-hover:text-cyan-300",
+    header: "group-hover:text-cyan-300",
+  },
+};
+
+/* Section theme for the current route (drives the page transition accent) */
+const routeTheme = (pathname) => {
+  if (pathname.startsWith("/stocks") || pathname.startsWith("/hr")) return "erp";
+  if (pathname.startsWith("/ai/")) return "ai";
+  if (pathname.startsWith("/integrations")) return "int";
+  return "crm";
+};
+
+/* Active indicator — glides between items of the same section via layoutId.
+   One layoutId per section, because AI Tools reuses CRM routes (/leads, /clients)
+   and both items must stay highlighted at the same time. */
+function ActivePill({ theme, showNodes = true }) {
+  const t = NAV_THEME[theme] || NAV_THEME.core;
+  return (
+    <motion.span
+      layoutId={`rt-nav-active-${theme}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ type: "spring", stiffness: 520, damping: 42, mass: 0.8 }}
+      className={`absolute inset-0 rounded-[inherit] ring-1 ring-inset transition-colors duration-200 ${t.pill}`}
+      aria-hidden="true"
+    >
+      <span className={`rt-nav-bar ${t.bar}`} />
+      {theme === "int" && showNodes && (
+        <span className="rt-nav-link">
+          <i /><i /><i />
+        </span>
+      )}
+    </motion.span>
+  );
+}
+
+/* =========================================================
    NAV GROUP (collapsible section)
 ========================================================= */
-function NavGroup({ open, title, icon: Icon, items, expanded, onToggle }) {
+function NavGroup({ open, theme = "core", title, icon: Icon, items, expanded, onToggle }) {
+  const t = NAV_THEME[theme] || NAV_THEME.core;
+
   if (!open) {
     return (
       <div className="pt-4 mt-4 space-y-1.5 border-t border-white/10">
         {items.map((it) => (
-          <NavItem key={it.label} open={false} {...it} />
+          <NavItem key={it.label} open={false} theme={theme} {...it} />
         ))}
       </div>
     );
@@ -207,17 +289,17 @@ function NavGroup({ open, title, icon: Icon, items, expanded, onToggle }) {
     <div className="pt-4 mt-4 border-t border-white/10">
       <button
         onClick={onToggle}
-        className="flex items-center w-full gap-2 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 transition whitespace-nowrap hover:text-slate-200"
+        className="group flex items-center w-full gap-2 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 transition whitespace-nowrap rounded-lg hover:text-slate-200 active:scale-[0.98]"
       >
-        <Icon size={14} className="shrink-0" />
+        <Icon size={14} className={`shrink-0 transition-colors duration-200 ${t.header}`} />
         <span>{title}</span>
-        <ChevronDown size={13} className={`ml-auto transition-transform ${expanded ? "rotate-180" : ""}`} />
+        <ChevronDown size={13} className={`ml-auto transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} />
       </button>
 
       <div className={`overflow-hidden transition-all duration-300 ${expanded ? "max-h-[560px] opacity-100" : "max-h-0 opacity-0"}`}>
         <div className="mt-1.5 space-y-1">
           {items.map((it) => (
-            <NavSubItem key={it.label} {...it} />
+            <NavSubItem key={it.label} theme={theme} {...it} />
           ))}
         </div>
       </div>
@@ -228,7 +310,9 @@ function NavGroup({ open, title, icon: Icon, items, expanded, onToggle }) {
 /* =========================================================
    NAV ITEMS
 ========================================================= */
-function NavItem({ to, icon: Icon, label, open, soon }) {
+function NavItem({ to, icon: Icon, label, open, soon, theme = "core" }) {
+  const t = NAV_THEME[theme] || NAV_THEME.core;
+
   if (soon) {
     return (
       <div
@@ -251,23 +335,28 @@ function NavItem({ to, icon: Icon, label, open, soon }) {
       to={to}
       title={label}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all whitespace-nowrap
-        ${isActive ? "bg-indigo-500/20 text-white" : "text-slate-300 hover:bg-white/10 hover:text-white"}
+        `rt-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-[background-color,color,transform] duration-200 whitespace-nowrap active:scale-[0.98]
+        ${isActive ? "text-white" : "text-slate-300 hover:bg-white/[0.07] hover:text-white"}
         ${!open && "justify-center"}`
       }
     >
       {({ isActive }) => (
         <>
-          <span className={`absolute left-0 h-6 w-1 rounded-r-full bg-indigo-400 transition-opacity ${isActive ? "opacity-100" : "opacity-0"}`} />
-          <Icon size={20} className="transition-transform shrink-0 group-hover:scale-110" />
-          {open && <span className="text-sm truncate">{label}</span>}
+          {isActive && <ActivePill theme={theme} showNodes={open} />}
+          <Icon
+            size={20}
+            className={`relative shrink-0 rt-nav-icon transition-[transform,color] duration-200 ${isActive ? t.icon : t.hover}`}
+          />
+          {open && <span className="relative text-sm truncate">{label}</span>}
         </>
       )}
     </NavLink>
   );
 }
 
-function NavSubItem({ to, icon: Icon, label, soon }) {
+function NavSubItem({ to, icon: Icon, label, soon, theme = "core" }) {
+  const t = NAV_THEME[theme] || NAV_THEME.core;
+
   if (soon) {
     return (
       <div className="flex items-center gap-3 px-3 py-2 ml-4 text-sm rounded-lg cursor-default whitespace-nowrap text-slate-500">
@@ -283,13 +372,72 @@ function NavSubItem({ to, icon: Icon, label, soon }) {
       to={to}
       title={label}
       className={({ isActive }) =>
-        `group flex items-center gap-3 px-3 py-2 ml-4 rounded-lg text-sm transition whitespace-nowrap
-        ${isActive ? "bg-indigo-500/20 text-white" : "text-slate-300 hover:bg-white/10 hover:text-white"}`
+        `rt-nav-item group relative flex items-center gap-3 px-3 py-2 ml-4 rounded-lg text-sm transition-[background-color,color,transform] duration-200 whitespace-nowrap active:scale-[0.98]
+        ${isActive ? "text-white" : "text-slate-300 hover:bg-white/[0.07] hover:text-white"}`
       }
     >
-      <Icon size={16} className="transition-transform shrink-0 group-hover:scale-110" />
-      <span className="truncate">{label}</span>
+      {({ isActive }) => (
+        <>
+          {isActive && <ActivePill theme={theme} />}
+          <Icon
+            size={16}
+            className={`relative shrink-0 rt-nav-icon transition-[transform,color] duration-200 ${isActive ? t.icon : t.hover}`}
+          />
+          <span className="relative truncate">{label}</span>
+        </>
+      )}
     </NavLink>
+  );
+}
+
+/* =========================================================
+   PAGE TRANSITION
+   Re-plays a short fade/slide on route change WITHOUT remounting
+   the page (no key change), so page state and behaviour are untouched.
+   Uses the Web Animations API with no fill, so no transform lingers
+   afterwards (keeps position:fixed modals inside pages working).
+========================================================= */
+function PageTransition({ children }) {
+  const { pathname } = useLocation();
+  const ref = useRef(null);
+  const washRef = useRef(null);
+  const theme = routeTheme(pathname);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.animate !== "function") return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    const anim = el.animate(
+      reduce
+        ? [{ opacity: 0.6 }, { opacity: 1 }]
+        : [
+            { opacity: 0, transform: "translateY(6px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+      { duration: reduce ? 120 : 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+
+    const wash = washRef.current;
+    const washAnim =
+      !reduce && wash?.animate
+        ? wash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], {
+            duration: 480,
+            easing: "ease-out",
+          })
+        : null;
+
+    return () => {
+      anim.cancel();
+      washAnim?.cancel();
+    };
+  }, [pathname]);
+
+  return (
+    <>
+      <div ref={washRef} aria-hidden="true" className={`rt-page-wash rt-page-wash--${theme}`} />
+      <div ref={ref}>{children}</div>
+    </>
   );
 }
 

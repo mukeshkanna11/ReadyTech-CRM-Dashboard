@@ -20,12 +20,14 @@ const ID = "([a-fA-F0-9]{24})";
    param  – the :employeeId in the path must be the caller's
    create – force body.employee = <own>
    record – the :id record's `employee` must be the caller's
-   self   – the :id must be the caller's own Employee id */
+   self   – the :id must be the caller's own Employee id
+   linked – caller must have a linked Employee profile (handler reads only req.user) */
 const SELF_SERVICE = [
   ["GET", /^\/holidays\/?$/, "open"],
   ["GET", /^\/holidays\/year\/[^/]+\/?$/, "open"],
   ["GET", new RegExp(`^/holidays/${ID}/?$`), "open"],
 
+  ["GET", /^\/employees\/me\/?$/, "linked"],
   ["GET", new RegExp(`^/employees/${ID}/?$`), "self"],
 
   ["GET", /^\/leaves\/?$/, "list"],
@@ -77,6 +79,8 @@ const hrAccess = async (req, res, next) => {
       case "param":
       case "self":
         return pathId === own ? next() : deny(res);
+      case "linked":
+        return next();
       case "create":
         if (req.body && typeof req.body === "object") req.body.employee = own;
         return next();

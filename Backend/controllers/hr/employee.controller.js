@@ -148,6 +148,40 @@ export const getEmployeeById = async (
 };
 
 
+
+// ======================================================
+// GET MY EMPLOYEE PROFILE  (GET /api/hr/employees/me)
+// Resolved only from the authenticated user — never from
+// client input — using the same lookup as hrAccess.
+// ======================================================
+
+export const getMyEmployee = async (req, res) => {
+  try {
+    const employee = await Employee.findOne({
+      user: req.user?._id,
+    }).lean();
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "No employee profile is linked to this account",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: employee,
+    });
+  } catch (error) {
+    console.error("GET MY EMPLOYEE ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch employee profile",
+    });
+  }
+};
+
 // ======================================================
 // CREATE EMPLOYEE
 // ======================================================

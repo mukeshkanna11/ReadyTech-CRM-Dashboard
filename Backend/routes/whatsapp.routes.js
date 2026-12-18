@@ -26,6 +26,9 @@ import role from "../middlewares/role.js";
 
 const router = express.Router();
 
+/* Business inbox is staff-only: customer (client) logins get 403 */
+const staffOnly = role("admin", "employee");
+
 /* Public — Meta WhatsApp Cloud API webhook
    GET  = one-time verification (hub.challenge)
    POST = events, guarded by X-Hub-Signature-256 HMAC */
@@ -33,15 +36,15 @@ router.get("/webhook", verifyWebhook);
 router.post("/webhook", receiveWebhook);
 
 /* Authenticated CRM inbox */
-router.get("/conversations", auth, listConversations);
-router.get("/conversations/:id/messages", auth, requireWhatsAppForConversation, listMessages);
-router.post("/conversations/:id/messages", auth, requireWhatsAppForConversation, sendMessage);
-router.patch("/conversations/:id/read", auth, requireWhatsAppForConversation, markConversationRead);
-router.patch("/conversations/:id", auth, requireWhatsAppForConversation, updateConversation);
-router.post("/conversations/:id/notes", auth, requireWhatsAppForConversation, addNote);
-router.post("/conversations/:id/lead", auth, requireWhatsAppForConversation, convertToLead);
-router.get("/conversations/:id/messages/:messageId/media", auth, requireWhatsAppForConversation, getMessageMedia);
-router.get("/assignees", auth, listAssignees);
+router.get("/conversations", auth, staffOnly, listConversations);
+router.get("/conversations/:id/messages", auth, staffOnly, requireWhatsAppForConversation, listMessages);
+router.post("/conversations/:id/messages", auth, staffOnly, requireWhatsAppForConversation, sendMessage);
+router.patch("/conversations/:id/read", auth, staffOnly, requireWhatsAppForConversation, markConversationRead);
+router.patch("/conversations/:id", auth, staffOnly, requireWhatsAppForConversation, updateConversation);
+router.post("/conversations/:id/notes", auth, staffOnly, requireWhatsAppForConversation, addNote);
+router.post("/conversations/:id/lead", auth, staffOnly, requireWhatsAppForConversation, convertToLead);
+router.get("/conversations/:id/messages/:messageId/media", auth, staffOnly, requireWhatsAppForConversation, getMessageMedia);
+router.get("/assignees", auth, staffOnly, listAssignees);
 
 /* Admin — connect / disconnect this workspace's own WhatsApp number */
 router.post("/connect", auth, role("admin"), connectAccount);

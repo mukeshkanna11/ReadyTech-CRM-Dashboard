@@ -1,6 +1,8 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
 import role from "../middlewares/role.js";
+import validateObjectId from "../middlewares/validateObjectId.js";
+import { activityAccess, leadAccess } from "../utils/recordAccess.js";
 const adminOnly = role("admin");
 
 import {
@@ -39,6 +41,8 @@ router.get(
 router.get(
   "/lead/:leadId/timeline",
   auth,
+  validateObjectId,
+  leadAccess("leadId"),
   getLeadTimeline
 );
 
@@ -72,6 +76,8 @@ router.get(
 router.get(
   "/:id",
   auth,
+  validateObjectId,
+  activityAccess(),
   getActivity
 );
 
@@ -92,6 +98,8 @@ router.post(
 router.put(
   "/:id",
   auth,
+  validateObjectId,
+  activityAccess(),
   updateActivity
 );
 
@@ -102,6 +110,8 @@ router.put(
 router.patch(
   "/:id/complete",
   auth,
+  validateObjectId,
+  activityAccess(),
   completeActivity
 );
 
@@ -112,6 +122,7 @@ router.patch(
 router.delete(
   "/:id",
   auth,
+  validateObjectId,
   adminOnly,
   deleteActivity
 );

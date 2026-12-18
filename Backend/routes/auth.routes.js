@@ -268,17 +268,18 @@ router.post("/register", registerLimiter, async (req, res) => {
       company,
       employeeId,
       joiningDate,
-      isActive,
     } = req.body;
+    // `isActive` from the body is deliberately ignored (see CREATE USER).
 
     /* ---------------- VALIDATION ---------------- */
 
-    // Public sign-up can never create an admin (= a new tenant workspace);
-    // client admins are provisioned by the platform owner (Users page).
-    if (role === "admin") {
+    // Public sign-up can only request a customer ("client") account.
+    // Admins and employees are provisioned by an administrator
+    // (POST /api/admin/users), never self-assigned.
+    if (role !== undefined && role !== null && role !== "" && role !== "client") {
       return res.status(403).json({
         success: false,
-        message: "Admin accounts must be provisioned by an administrator",
+        message: "Only customer accounts can be self-registered; staff accounts are created by an administrator",
       });
     }
 
@@ -300,13 +301,6 @@ router.post("/register", registerLimiter, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Password is required",
-      });
-    }
-
-    if (!role) {
-      return res.status(400).json({
-        success: false,
-        message: "Role is required",
       });
     }
 
@@ -346,7 +340,7 @@ router.post("/register", registerLimiter, async (req, res) => {
       email: normalizedEmail,
       passwordHash: password.trim(),
 
-      role,
+      role: "client",
 
       department: department.trim(),
       designation: designation.trim(),
@@ -355,14 +349,14 @@ router.post("/register", registerLimiter, async (req, res) => {
       employeeId: employeeId?.trim() || null,
       joiningDate: joiningDate || null,
 
-      isActive: isActive ?? true,
+      // Self-registered accounts start inactive and get no token; an
+      // administrator activates them (PUT /api/admin/users/:id).
+      isActive: false,
     });
 
     await user.save();
 
     /* ---------------- RESPONSE ---------------- */
-
-    const token = generateToken(user);
 
     const userResponse = user.toObject();
 
@@ -370,8 +364,7 @@ router.post("/register", registerLimiter, async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: "User registered successfully",
-      token,
+      message: "Registration received. Your account will be activated by an administrator.",
       user: {
         ...userResponse,
         id: user._id,

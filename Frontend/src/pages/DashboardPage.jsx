@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   BarChart3,
   TrendingUp,
@@ -28,6 +29,13 @@ import {
   Star,
   Building2,
   IndianRupee,
+  ArrowRight,
+  Layers,
+  Cloud,
+  Database,
+  Cpu,
+  Network,
+  Sparkles,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -382,35 +390,130 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen p-4 space-y-6 sm:p-6 lg:p-8 lg:space-y-8 bg-gradient-to-b from-slate-100 via-slate-50 to-slate-100">
       {/* ============ EXECUTIVE SUMMARY HERO ============ */}
-      <div className="relative overflow-hidden text-white shadow-xl rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900">
-        <div className="absolute rounded-full -top-24 -right-24 h-80 w-80 bg-indigo-500/20 blur-3xl" />
-        <div className="absolute rounded-full -bottom-24 -left-24 h-80 w-80 bg-cyan-500/10 blur-3xl" />
+      <div className="relative overflow-hidden text-white shadow-xl rt-hero rounded-3xl bg-slate-950 ring-1 ring-white/10">
+        {/* Animated tech backdrop (decorative) */}
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+          <div className="absolute inset-0 rt-hero-gradient" />
+          <div className="absolute inset-0 rt-hero-grid" />
+          <div className="absolute rounded-full rt-hero-orb rt-hero-orb--crm -top-28 -right-20 h-80 w-80 bg-indigo-500/25 blur-3xl" />
+          <div className="absolute rounded-full rt-hero-orb rt-hero-orb--erp -bottom-28 -left-20 h-80 w-80 bg-teal-400/15 blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-300/50 to-transparent" />
+          <span className="rt-hero-trace top-[22%]" style={{ "--rt-trace-delay": "0s" }} />
+          <span className="rt-hero-trace rt-hero-trace--erp top-[48%]" style={{ "--rt-trace-delay": "-2.6s" }} />
+          <span className="rt-hero-trace top-[74%]" style={{ "--rt-trace-delay": "-5.2s" }} />
+          <div className="rt-hero-scan" />
+        </div>
+
+        {/* Floating technology elements (decorative, desktop only) */}
+        <div aria-hidden="true" className="absolute top-0 hidden h-56 pointer-events-none right-60 w-[26%] xl:block">
+          {HERO_FLOATERS.map(({ Icon, className, delay, tone }) => (
+            <span
+              key={className}
+              className={`rt-hero-float absolute grid place-items-center h-10 w-10 rounded-xl border backdrop-blur-md ${tone} ${className}`}
+              style={{ animationDelay: delay }}
+            >
+              <Icon size={18} />
+            </span>
+          ))}
+        </div>
 
         <div className="relative p-6 lg:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="grid text-white shadow-lg h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 place-items-center">
+            <motion.div
+              className="flex items-start gap-4"
+              initial="hidden"
+              animate="show"
+              variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+            >
+              <motion.div
+                variants={heroItem}
+                className="relative grid text-white shadow-lg h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-teal-400 place-items-center shadow-indigo-500/30"
+              >
+                <span aria-hidden="true" className="absolute inset-0 rounded-2xl rt-hero-ring" />
                 <BarChart3 size={28} />
-              </div>
-              <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 mb-2 text-xs font-semibold tracking-wider uppercase border rounded-full border-white/10 bg-white/10 backdrop-blur">
+              </motion.div>
+              <div className="min-w-0">
+                <motion.div
+                  variants={heroItem}
+                  className="relative inline-flex items-center gap-2 px-3 py-1 mb-2 overflow-hidden text-xs font-semibold tracking-wider uppercase border rounded-full rt-hero-badge border-white/10 bg-white/10 backdrop-blur"
+                >
                   <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                   ReadyTech Executive Overview
-                </div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Executive Dashboard</h1>
-                <p className="max-w-2xl mt-2 text-sm leading-relaxed text-slate-300">
+                </motion.div>
+                <motion.p variants={heroItem} className="text-sm font-medium text-indigo-200/90">
+                  {heroGreeting()} — welcome back
+                </motion.p>
+                <motion.h1 variants={heroItem} className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+                  Executive{" "}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-200 via-violet-200 to-teal-200">
+                    Dashboard
+                  </span>
+                </motion.h1>
+                <motion.p variants={heroItem} className="max-w-2xl mt-2 text-sm leading-relaxed text-slate-300">
                   A unified real-time view across CRM and ERP — revenue, sales, pipeline,
                   inventory and procurement in one place.
-                </p>
-              </div>
-            </div>
+                </motion.p>
 
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
-              <div className="px-4 py-2 border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-                <p className="text-xs text-slate-400">Last Synced</p>
-                <p className="text-sm font-semibold">
-                  {syncedAt ? syncedAt.toLocaleString() : "—"}
+                {/* CRM / ERP branded entry points */}
+                <motion.div variants={heroItem} className="flex flex-wrap gap-3 mt-5">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/leads")}
+                    className="relative inline-flex items-center gap-2 py-2 pl-2 pr-4 overflow-hidden text-sm font-semibold transition duration-300 border group rt-hero-cta rounded-xl border-indigo-300/30 bg-indigo-500/15 text-indigo-50 hover:-translate-y-0.5 hover:border-indigo-300/60 hover:bg-indigo-500/25 hover:shadow-lg hover:shadow-indigo-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                  >
+                    <span className="grid w-7 h-7 rounded-lg place-items-center bg-gradient-to-br from-indigo-500 to-violet-600">
+                      <Users size={15} />
+                    </span>
+                    <span className="flex flex-col items-start leading-tight">
+                      <span>CRM Suite</span>
+                      <span className="text-[10px] font-medium text-indigo-200/80">Leads · Clients · Pipeline</span>
+                    </span>
+                    <ArrowRight size={15} className="ml-1 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/stocks/inventory")}
+                    className="relative inline-flex items-center gap-2 py-2 pl-2 pr-4 overflow-hidden text-sm font-semibold transition duration-300 border group rt-hero-cta rounded-xl border-teal-300/30 bg-teal-500/10 text-teal-50 hover:-translate-y-0.5 hover:border-teal-300/60 hover:bg-teal-500/20 hover:shadow-lg hover:shadow-teal-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+                  >
+                    <span className="grid w-7 h-7 rounded-lg place-items-center bg-gradient-to-br from-teal-500 to-emerald-600">
+                      <Layers size={15} />
+                    </span>
+                    <span className="flex flex-col items-start leading-tight">
+                      <span>ERP Suite</span>
+                      <span className="text-[10px] font-medium text-teal-200/80">Inventory · Orders · Procurement</span>
+                    </span>
+                    <ArrowRight size={15} className="ml-1 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                </motion.div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.35, ease: "easeOut" }}
+              className="relative flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end"
+            >
+              <div className="px-4 py-2 transition-colors duration-300 border rounded-2xl border-white/10 bg-white/10 backdrop-blur hover:border-emerald-300/30">
+                <p className="flex items-center gap-2 text-xs text-slate-400">
+                  <span className="relative flex w-2 h-2" aria-hidden="true">
+                    {syncedAt && (
+                      <span className="absolute inline-flex w-full h-full rounded-full opacity-60 bg-emerald-400 rt-hero-live" />
+                    )}
+                    <span className={`relative inline-flex w-2 h-2 rounded-full ${syncedAt ? "bg-emerald-400" : "bg-slate-500"}`} />
+                  </span>
+                  Last Synced
+                  {syncedAt && <span className="text-[10px] font-semibold tracking-wider uppercase text-emerald-300/90">Live</span>}
                 </p>
+                <motion.p
+                  key={syncedAt ? syncedAt.getTime() : "none"}
+                  initial={{ opacity: 0, y: 4, filter: "blur(4px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  transition={{ duration: 0.45, ease: "easeOut" }}
+                  className="text-sm font-semibold tabular-nums"
+                >
+                  {syncedAt ? syncedAt.toLocaleString() : "—"}
+                </motion.p>
               </div>
               {/* <button
                 onClick={() => setAiOpen(true)}
@@ -419,16 +522,21 @@ export default function DashboardPage() {
               >
                 <Bot size={16} /> AI Insights
               </button> */}
-            </div>
+            </motion.div>
           </div>
 
           {/* Headline metrics — glassmorphism */}
-          <div className="grid grid-cols-2 gap-4 mt-8 lg:grid-cols-4">
-            <HeroStat label="Total Revenue" value={inr(totalRevenue)} accent="text-emerald-300" />
-            <HeroStat label="Pipeline Value" value={inr(pipelineValue)} accent="text-indigo-300" />
-            <HeroStat label="Sales Orders" value={num(salesOrders.length)} accent="text-white" />
-            <HeroStat label="Active Clients" value={num(activeClients)} accent="text-cyan-300" />
-          </div>
+          <motion.div
+            className="grid grid-cols-2 gap-4 mt-8 lg:grid-cols-4"
+            initial="hidden"
+            animate="show"
+            variants={{ show: { transition: { staggerChildren: 0.06 } } }}
+          >
+            <HeroStat label="Total Revenue" value={totalRevenue} format={inr} icon={Wallet} glow="emerald" accent="text-emerald-300" />
+            <HeroStat label="Pipeline Value" value={pipelineValue} format={inr} icon={TrendingUp} glow="indigo" accent="text-indigo-300" />
+            <HeroStat label="Sales Orders" value={salesOrders.length} format={num} icon={ShoppingCart} glow="violet" accent="text-white" />
+            <HeroStat label="Active Clients" value={activeClients} format={num} icon={Building2} glow="cyan" accent="text-cyan-300" />
+          </motion.div>
         </div>
       </div>
 
@@ -708,6 +816,28 @@ export default function DashboardPage() {
 /* ======================================================
    PRESENTATIONAL HELPERS
 ====================================================== */
+/* ---------- Hero (welcome section) helpers ---------- */
+const heroItem = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const heroGreeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+const CRM_TONE = "border-indigo-300/20 bg-indigo-400/10 text-indigo-200";
+const ERP_TONE = "border-teal-300/20 bg-teal-400/10 text-teal-200";
+const HERO_FLOATERS = [
+  { Icon: Users, className: "top-8 left-[8%]", delay: "0s", tone: CRM_TONE },
+  { Icon: Cloud, className: "top-6 right-[6%]", delay: "-2s", tone: CRM_TONE },
+  { Icon: Sparkles, className: "top-[58%] right-[28%]", delay: "-4s", tone: CRM_TONE },
+  { Icon: Database, className: "top-[46%] left-[2%]", delay: "-1s", tone: ERP_TONE },
+  { Icon: Cpu, className: "top-[70%] right-[2%]", delay: "-3s", tone: ERP_TONE },
+  { Icon: Network, className: "top-[26%] left-[44%] scale-75 opacity-70", delay: "-5s", tone: ERP_TONE },
+];
+
 const ACTIVITY_ICON = {
   Call: <Phone size={15} className="text-blue-500" />,
   Email: <Mail size={15} className="text-violet-500" />,
@@ -723,12 +853,75 @@ const TONES = {
   red: "bg-red-50 text-red-600",
 };
 
-function HeroStat({ label, value, accent }) {
+/* Eased count-up from 0 to the real value; always lands on the exact target */
+function useCountUp(target, duration = 700) {
+  const end = Number(target) || 0;
+  const [val, setVal] = useState(0);
+  const raf = useRef(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || end === 0) {
+      setVal(end);
+      return;
+    }
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+      setVal(t < 1 ? Math.round(end * eased) : end);
+      if (t < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [end, duration]);
+
+  return val;
+}
+
+const HERO_GLOW = {
+  emerald: { icon: "text-emerald-300 bg-emerald-400/10 border-emerald-300/20", bar: "from-emerald-400 via-teal-300 to-emerald-400", shadow: "hover:shadow-emerald-500/20", border: "hover:border-emerald-300/40" },
+  indigo: { icon: "text-indigo-300 bg-indigo-400/10 border-indigo-300/20", bar: "from-indigo-400 via-violet-300 to-indigo-400", shadow: "hover:shadow-indigo-500/25", border: "hover:border-indigo-300/40" },
+  violet: { icon: "text-violet-200 bg-violet-400/10 border-violet-300/20", bar: "from-violet-400 via-fuchsia-300 to-violet-400", shadow: "hover:shadow-violet-500/20", border: "hover:border-violet-300/40" },
+  cyan: { icon: "text-cyan-300 bg-cyan-400/10 border-cyan-300/20", bar: "from-cyan-400 via-sky-300 to-cyan-400", shadow: "hover:shadow-cyan-500/20", border: "hover:border-cyan-300/40" },
+};
+
+const heroStatItem = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+};
+
+function HeroStat({ label, value, format, icon: Icon, glow = "indigo", accent }) {
+  const shown = useCountUp(value);
+  const g = HERO_GLOW[glow] || HERO_GLOW.indigo;
   return (
-    <div className="p-4 border rounded-2xl border-white/10 bg-white/10 backdrop-blur-xl">
-      <p className="text-xs text-slate-300">{label}</p>
-      <p className={`mt-1.5 text-xl font-bold sm:text-2xl truncate ${accent}`}>{value}</p>
-    </div>
+    <motion.div
+      variants={heroStatItem}
+      whileHover={{ y: -4, transition: { duration: 0.25, ease: "easeOut" } }}
+      className={`rt-hero-stat group relative overflow-hidden p-4 border rounded-2xl border-white/10 bg-white/10 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 hover:bg-white/[0.14] hover:shadow-xl ${g.shadow} ${g.border}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`rt-hero-stat-bar absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r opacity-60 group-hover:opacity-100 transition-opacity duration-300 ${g.bar}`}
+      />
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs text-slate-300">{label}</p>
+        {Icon && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ duration: 0.4, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            className={`grid w-7 h-7 border rounded-lg shrink-0 place-items-center transition-transform duration-300 group-hover:scale-110 ${g.icon}`}
+          >
+            <Icon size={14} />
+          </motion.span>
+        )}
+      </div>
+      <p className={`mt-1.5 text-xl font-bold sm:text-2xl truncate tabular-nums ${accent}`}>
+        {format ? format(shown) : shown}
+      </p>
+    </motion.div>
   );
 }
 

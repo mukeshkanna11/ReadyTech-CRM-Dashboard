@@ -151,6 +151,36 @@ test("holiday calendar stays readable for employees", async () => {
   }
 });
 
+test("GET /employees/me: linked employee and admin pass, unlinked/client denied, no input rewriting", async () => {
+  const r = await call("employee", "GET", `/employees/me?employee=${OTHER_EMP}`);
+  assert.equal(r.status, 200);
+  assert.equal((await call("admin", "GET", "/employees/me")).status, 200);
+  assert.equal((await call("employee-unlinked", "GET", "/employees/me")).status, 403);
+  assert.equal((await call("client", "GET", "/employees/me")).status, 403);
+  // "me" must not be usable for anything other than a read
+  for (const m of ["PUT", "PATCH", "DELETE"]) {
+    assert.equal((await call("employee", m, "/employees/me")).status, 403, m);
+  }
+});
+
+test("getMyEmployee resolves the profile from req.user only", async () => {
+  const { getMyEmployee } = await import("../controllers/hr/employee.controller.js");
+  let seen;
+  stub(Employee, "findOne", (f) => ((seen = f), { lean: async () => (String(f.user) === ME_USER ? { _id: ME_EMP } : null) }));
+  const res = { code: 0, payload: null, status(c) { this.code = c; return this; }, json(p) { this.payload = p; return this; } };
+  await getMyEmployee({ user: { _id: ME_USER }, query: { employee: OTHER_EMP }, params: { id: OTHER_EMP } }, res);
+  assert.equal(res.code, 200);
+  assert.equal(String(seen.user), ME_USER);
+  assert.equal(res.payload.data._id, ME_EMP);
+  await getMyEmployee({ user: { _id: "64b0000000000000000000a9" } }, res);
+  assert.equal(res.code, 404);
+});
+
+test("/employees/me is routed before /employees/:id", () => {
+  const src = fs.readFileSync(new URL("../routes/hr/employee.routes.js", import.meta.url), "utf8");
+  assert.ok(src.indexOf('router.get("/me"') < src.indexOf('router.get("/:id"'));
+});
+
 /* ---------------- wiring ---------------- */
 test("hrAccess runs before every HR sub-router", () => {
   assert.equal(hrRouter.stack[0].handle, hrAccess);

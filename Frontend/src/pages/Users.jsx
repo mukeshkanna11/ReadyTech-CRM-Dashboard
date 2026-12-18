@@ -19,6 +19,11 @@ import {
   Activity,      // Live status
   CalendarDays,  // Created date
   CheckCircle,   // Status
+  KeyRound,
+  LockKeyhole,
+  Building2,
+  BadgeCheck,
+  Layers,
 } from "lucide-react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -129,6 +134,38 @@ const COMMON_DESIGNATIONS = [
 const designationsFor = (department) => [
   ...(DESIGNATIONS_BY_DEPARTMENT[department] || []),
   ...COMMON_DESIGNATIONS,
+];
+
+/* =========================================================
+   HERO (top section) — decorative config only
+========================================================= */
+const uaHeroItem = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const UA_STATUS = [
+  { label: "System Secure", live: true, tone: "text-green-300 bg-green-400/10 border-green-400/20 hover:border-green-300/50 hover:shadow-[0_0_16px_-4px_rgba(74,222,128,0.5)]", hint: "Authenticated, protected access" },
+  { label: "Role Based Access", Icon: KeyRound, tone: "text-purple-300 bg-purple-400/10 border-purple-400/20 hover:border-purple-300/50 hover:shadow-[0_0_16px_-4px_rgba(192,132,252,0.5)]", hint: "Permissions are granted by user role" },
+  { label: "Enterprise Ready", Icon: BadgeCheck, tone: "text-blue-300 bg-blue-400/10 border-blue-400/20 hover:border-blue-300/50 hover:shadow-[0_0_16px_-4px_rgba(96,165,250,0.5)]", hint: "Departments, designations and audit-ready user records" },
+];
+
+const UA_FLOATERS = [
+  { Icon: UserCog, className: "top-8 left-[10%]", delay: "0s" },
+  { Icon: KeyRound, className: "top-[46%] left-[40%]", delay: "-2.2s" },
+  { Icon: ShieldCheck, className: "top-10 right-[8%]", delay: "-4.4s" },
+  { Icon: Layers, className: "bottom-8 left-[6%] scale-90 opacity-80", delay: "-1.4s" },
+  { Icon: LockKeyhole, className: "bottom-10 right-[18%]", delay: "-3.3s" },
+];
+
+/* Network graph in a 600x300 viewBox */
+const UA_NET_NODES = [
+  [330, 60], [420, 40], [520, 80], [380, 140], [480, 170], [570, 200],
+  [300, 210], [420, 250], [540, 270], [250, 110],
+];
+const UA_NET_LINKS = [
+  [0, 1], [1, 2], [0, 3], [1, 3], [2, 4], [3, 4], [4, 5],
+  [3, 6], [6, 7], [4, 7], [7, 8], [5, 8], [0, 9], [9, 6],
 ];
 
 export default function Users() {
@@ -552,90 +589,160 @@ console.table(
   return (
     <div className="min-h-screen p-8 space-y-10 bg-gradient-to-br from-slate-50 via-white to-slate-100">
 
-      {/* HEADER */}
-<div className="relative p-8 overflow-hidden shadow-2xl rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-900 to-blue-900">
-  {/* Background Glow */}
-  <div className="absolute rounded-full -top-24 -right-24 w-80 h-80 bg-blue-500/20 blur-3xl" />
-  <div className="absolute rounded-full -bottom-24 -left-24 w-80 h-80 bg-indigo-500/20 blur-3xl" />
-
-  <div className="relative flex items-center justify-between">
-    <div className="flex items-center gap-5">
-
-      {/* Icon */}
-      <div className="flex items-center justify-center w-16 h-16 border shadow-lg rounded-2xl bg-white/10 backdrop-blur-xl border-white/20">
-        <UsersIcon 
-          size={32} 
-          className="text-white"
+      {/* HEADER — Enterprise Security & Access Governance hero */}
+<div className="relative overflow-hidden shadow-2xl ua-hero rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-900 ring-1 ring-white/10">
+  {/* Animated cybersecurity backdrop (decorative) */}
+  <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+    <div className="absolute rounded-full ua-hero-glow -top-24 -right-24 w-80 h-80 bg-blue-500/20 blur-3xl" />
+    <div className="absolute rounded-full ua-hero-glow ua-hero-glow--alt -bottom-24 -left-24 w-80 h-80 bg-indigo-500/20 blur-3xl" />
+    <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/50 to-transparent" />
+    <svg
+      className="absolute inset-y-0 right-0 w-full h-full ua-hero-net md:w-3/4"
+      viewBox="0 0 600 300"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      {UA_NET_LINKS.map(([a, b], i) => (
+        <line
+          key={`l${i}`}
+          x1={UA_NET_NODES[a][0]}
+          y1={UA_NET_NODES[a][1]}
+          x2={UA_NET_NODES[b][0]}
+          y2={UA_NET_NODES[b][1]}
+          className="ua-hero-link"
+          style={{ animationDelay: `${-i * 0.7}s` }}
         />
-      </div>
+      ))}
+      {UA_NET_NODES.map(([x, y], i) => (
+        <g key={`n${i}`}>
+          <circle cx={x} cy={y} r="7" className="ua-hero-node-halo" style={{ animationDelay: `${-i * 0.45}s` }} />
+          <circle cx={x} cy={y} r="2.4" className="ua-hero-node" />
+        </g>
+      ))}
+    </svg>
+  </div>
+
+  {/* Floating user / role / permission icons (decorative, desktop) */}
+  <div aria-hidden="true" className="absolute inset-y-0 hidden pointer-events-none right-72 w-[18%] 2xl:block">
+    {UA_FLOATERS.map(({ Icon, className, delay }) => (
+      <span
+        key={className}
+        className={`ua-hero-float absolute grid w-9 h-9 border place-items-center rounded-xl border-blue-300/20 bg-white/5 text-blue-200 backdrop-blur-md ${className}`}
+        style={{ animationDelay: delay }}
+      >
+        <Icon size={16} />
+      </span>
+    ))}
+  </div>
+
+  <div className="relative flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+    <motion.div
+      className="flex items-start gap-5"
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+    >
+      {/* Icon */}
+      <motion.div
+        variants={uaHeroItem}
+        className="relative flex items-center justify-center w-14 h-14 border shadow-lg sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-white/10 backdrop-blur-xl border-white/20 shadow-blue-500/20"
+      >
+        <span aria-hidden="true" className="absolute inset-0 rounded-2xl ua-hero-ring" />
+        <UsersIcon size={30} className="text-white" />
+        <span className="absolute grid w-6 h-6 border rounded-lg -bottom-1.5 -right-1.5 place-items-center bg-emerald-500 border-slate-950 text-white shadow">
+          <ShieldCheck size={13} />
+        </span>
+      </motion.div>
 
       {/* Content */}
-      <div>
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            User & Access Management
+      <div className="min-w-0">
+        <motion.div variants={uaHeroItem} className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            User &{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 via-indigo-200 to-violet-200">
+              Access Management
+            </span>
           </h1>
 
           <span className="px-3 py-1 text-xs font-semibold text-blue-200 border rounded-full bg-blue-500/20 border-blue-400/30">
             ReadyTech Solutions
           </span>
-        </div>
+        </motion.div>
 
-        <p className="mt-2 text-sm text-slate-300">
+        <motion.p variants={uaHeroItem} className="max-w-2xl mt-2 text-sm leading-relaxed text-slate-300">
           Centralized user administration platform to manage roles,
           permissions, authentication and enterprise security controls.
-        </p>
+        </motion.p>
 
-        <p className="mt-2 text-xs text-indigo-200">
+        <motion.p variants={uaHeroItem} className="max-w-2xl mt-2 text-xs text-indigo-200">
           Designed & Developed for ReadyTech Solutions Growth Suite ERP
           ecosystem with secure access governance and scalable user management.
-        </p>
+        </motion.p>
 
         {/* Status */}
-        <div className="flex flex-wrap gap-2 mt-4">
+        <motion.div variants={uaHeroItem} className="flex flex-wrap gap-2 mt-4">
+          {UA_STATUS.map(({ label, Icon, tone, hint, live }) => (
+            <span
+              key={label}
+              title={hint}
+              tabIndex={0}
+              className={`ua-hero-chip group relative inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium border rounded-full cursor-default transition duration-300 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${tone}`}
+            >
+              {live ? (
+                <span className="relative flex w-2 h-2" aria-hidden="true">
+                  <span className="absolute inline-flex w-full h-full bg-green-400 rounded-full opacity-60 ua-hero-live" />
+                  <span className="relative inline-flex w-2 h-2 bg-green-400 rounded-full" />
+                </span>
+              ) : (
+                <Icon size={12} className="transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+              )}
+              {label}
+            </span>
+          ))}
+        </motion.div>
+      </div>
+    </motion.div>
 
-          <span className="px-3 py-1 text-xs font-medium text-green-300 border rounded-full bg-green-400/10 border-green-400/20">
-            ● System Secure
-          </span>
-
-          <span className="px-3 py-1 text-xs font-medium text-purple-300 border rounded-full bg-purple-400/10 border-purple-400/20">
-            Role Based Access
-          </span>
-
-          <span className="px-3 py-1 text-xs font-medium text-blue-300 border rounded-full bg-blue-400/10 border-blue-400/20">
-            Enterprise Ready
-          </span>
-
+    {/* Organization & Module Status */}
+    <motion.div
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:w-64 shrink-0"
+      initial="hidden"
+      animate="show"
+      variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.25 } } }}
+    >
+      <motion.div
+        variants={uaHeroItem}
+        whileHover={{ y: -3 }}
+        className="relative flex items-center gap-3 px-5 py-4 overflow-hidden border group rounded-2xl bg-white/10 backdrop-blur-xl border-white/20 transition-[border-color,box-shadow,background-color] duration-300 hover:border-blue-300/40 hover:bg-white/[0.14] hover:shadow-lg hover:shadow-blue-500/20"
+      >
+        <span className="grid w-9 h-9 border rounded-xl shrink-0 place-items-center bg-blue-400/10 border-blue-300/20 text-blue-200 transition-transform duration-300 group-hover:scale-110">
+          <Building2 size={17} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs text-slate-300">Organization</p>
+          <p className="mt-0.5 text-base font-semibold text-white truncate">ReadyTech Solutions</p>
         </div>
-      </div>
-    </div>
+      </motion.div>
 
-
-    {/* Right Information Card */}
-    <div className="hidden md:block">
-      <div className="px-6 py-5 border rounded-2xl bg-white/10 backdrop-blur-xl border-white/20">
-
-        <p className="text-xs text-slate-300">
-          Organization
-        </p>
-
-        <p className="mt-1 text-lg font-semibold text-white">
-          ReadyTech Solutions
-        </p>
-
-        <div className="h-px my-3 bg-white/20" />
-
-        <p className="text-xs text-slate-300">
-          Module Status
-        </p>
-
-        <p className="mt-1 text-sm font-medium text-green-300">
-          Active & Protected
-        </p>
-
-      </div>
-    </div>
-
+      <motion.div
+        variants={uaHeroItem}
+        whileHover={{ y: -3 }}
+        className="relative flex items-center gap-3 px-5 py-4 overflow-hidden border group rounded-2xl bg-white/10 backdrop-blur-xl border-white/20 transition-[border-color,box-shadow,background-color] duration-300 hover:border-emerald-300/40 hover:bg-white/[0.14] hover:shadow-lg hover:shadow-emerald-500/20"
+      >
+        <span className="grid w-9 h-9 border rounded-xl shrink-0 place-items-center bg-emerald-400/10 border-emerald-300/20 text-emerald-300 transition-transform duration-300 group-hover:scale-110">
+          <LockKeyhole size={17} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs text-slate-300">Module Status</p>
+          <p className="mt-0.5 flex items-center gap-2 text-sm font-medium text-green-300">
+            <span className="relative flex w-2 h-2" aria-hidden="true">
+              <span className="absolute inline-flex w-full h-full bg-green-400 rounded-full opacity-60 ua-hero-live" />
+              <span className="relative inline-flex w-2 h-2 bg-green-400 rounded-full" />
+            </span>
+            Active & Protected
+          </p>
+        </div>
+      </motion.div>
+    </motion.div>
   </div>
 </div>
 

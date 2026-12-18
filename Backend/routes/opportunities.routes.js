@@ -4,8 +4,12 @@ import mongoose from "mongoose";
 import Opportunity from "../models/Opportunity.js";
 import Lead from "../models/Lead.js";
 import AuditLog from "../models/AuditLog.js";
+import { triggerAutomation } from "../utils/automationEvents.js";
 import auth from "../middlewares/auth.js";
 import role from "../middlewares/role.js";
+import validateObjectId from "../middlewares/validateObjectId.js";
+import { opportunityAccess, opportunityAccessFilter, withAccess } from "../utils/recordAccess.js";
+import { isWorkspaceAssignee, ASSIGNEE_ERROR, assigneePopulate } from "../utils/workspaceAssignee.js";
 const adminOnly = role("admin");
 
 const router = express.Router();
@@ -119,16 +123,18 @@ router.get("/", auth, async (req, res) => {
       ];
     }
 
-    const opportunities = await Opportunity.find(query)
+    const scoped = withAccess(query, await opportunityAccessFilter(req.user));
+
+    const opportunities = await Opportunity.find(scoped)
       .populate("lead", "name source status")
-      .populate("assignedTo", "name email role")
+      .populate(assigneePopulate("name email role"))
       .populate("createdBy", "name email")
       .populate("followUps.createdBy", "name email")
       .sort({ createdAt: -1 })
       .skip((Number(page) - 1) * Number(limit))
       .limit(Number(limit));
 
-    const total = await Opportunity.countDocuments(query);
+    const total = await Opportunity.countDocuments(scoped);
 
     return res.status(200).json({
       success: true,
@@ -159,7 +165,7 @@ router.get("/", auth, async (req, res) => {
 /* =====================================================
    GET SINGLE OPPORTUNITY
 ===================================================== */
-router.get("/:id", auth, async (req, res) => {
+router.get("/:id", auth, validateObjectId, opportunityAccess(), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -172,7 +178,7 @@ router.get("/:id", auth, async (req, res) => {
 
     const opportunity = await Opportunity.findById(id)
       .populate("lead")
-      .populate("assignedTo", "name email role")
+      .populate(assigneePopulate("name email role"))
       .populate("createdBy", "name email")
       .populate(
         "followUps.createdBy",
@@ -234,6 +240,10 @@ router.post("/", auth, async (req, res) => {
       });
     }
 
+    if (!(await isWorkspaceAssignee(assignedTo))) {
+      return res.status(400).json(ASSIGNEE_ERROR);
+    }
+
     const leadExists = await Lead.findById(lead);
 
     if (!leadExists) {
@@ -271,13 +281,18 @@ router.post("/", auth, async (req, res) => {
       },
     });
 
+    await triggerAutomation({
+      module: "Opportunity",
+      event: "created",
+      record: opportunity.toObject(),
+      recordId: opportunity._id,
+      userId: req.user._id,
+    });
+
     const populatedOpportunity =
       await Opportunity.findById(opportunity._id)
         .populate("lead")
-        .populate(
-          "assignedTo",
-          "name email role"
-        )
+        .populate(assigneePopulate("name email role"))
         .populate(
           "createdBy",
           "name email"
@@ -308,6 +323,8 @@ router.post("/", auth, async (req, res) => {
 router.post(
   "/:id/followups",
   auth,
+  validateObjectId,
+  opportunityAccess(),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -376,10 +393,7 @@ router.post(
       const populatedOpportunity =
         await Opportunity.findById(id)
           .populate("lead")
-          .populate(
-            "assignedTo",
-            "name email role"
-          )
+          .populate(assigneePopulate("name email role"))
           .populate(
             "followUps.createdBy",
             "name email"
@@ -412,6 +426,8 @@ router.post(
 router.get(
   "/:id/followups",
   auth,
+  validateObjectId,
+  opportunityAccess(),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -461,7 +477,7 @@ router.get(
 /* =====================================================
    UPDATE OPPORTUNITY
 ===================================================== */
-router.put("/:id", auth, async (req, res) => {
+router.put("/:id", auth, validateObjectId, opportunityAccess(), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -484,6 +500,25 @@ router.put("/:id", auth, async (req, res) => {
     delete updateData.createdBy;
     delete updateData.followUps;
 
+    const existingOpportunity = await Opportunity.findById(id);
+
+    if (!existingOpportunity) {
+      return res.status(404).json({
+        success: false,
+        message: "Opportunity not found",
+      });
+    }
+
+    if (
+      updateData.assignedTo !== undefined &&
+      String(updateData.assignedTo ?? "") !== String(existingOpportunity.assignedTo ?? "") &&
+      !(await isWorkspaceAssignee(updateData.assignedTo))
+    ) {
+      return res.status(400).json(ASSIGNEE_ERROR);
+    }
+
+    const oldStage = existingOpportunity.stage;
+
     const opportunity =
       await Opportunity.findByIdAndUpdate(
         id,
@@ -494,10 +529,7 @@ router.put("/:id", auth, async (req, res) => {
         }
       )
         .populate("lead")
-        .populate(
-          "assignedTo",
-          "name email role"
-        )
+        .populate(assigneePopulate("name email role"))
         .populate(
           "followUps.createdBy",
           "name email"
@@ -521,6 +553,29 @@ router.put("/:id", auth, async (req, res) => {
         opportunityId: opportunity._id,
       },
     });
+
+    await triggerAutomation({
+      module: "Opportunity",
+      event: "updated",
+      record: opportunity.toObject(),
+      recordId: opportunity._id,
+      userId: req.user._id,
+    });
+
+    if (oldStage !== opportunity.stage) {
+      await triggerAutomation({
+        module: "Opportunity",
+        event: "stageChanged",
+        record: opportunity.toObject(),
+        recordId: opportunity._id,
+        userId: req.user._id,
+        metadata: {
+          field: "stage",
+          fromValue: oldStage,
+          toValue: opportunity.stage,
+        },
+      });
+    }
 
     return res.json({
       success: true,
@@ -549,6 +604,8 @@ router.put("/:id", auth, async (req, res) => {
 router.put(
   "/:id/followups/:followUpId",
   auth,
+  validateObjectId,
+  opportunityAccess(),
   async (req, res) => {
     try {
       const {
@@ -678,6 +735,8 @@ router.put(
 router.delete(
   "/:id/followups/:followUpId",
   auth,
+  validateObjectId,
+  opportunityAccess(),
   async (req, res) => {
     try {
       const {
@@ -766,7 +825,7 @@ router.delete(
 /* =====================================================
    DELETE OPPORTUNITY
 ===================================================== */
-router.delete("/:id", auth, adminOnly, async (req, res) => {
+router.delete("/:id", auth, validateObjectId, adminOnly, async (req, res) => {
   try {
     const { id } = req.params;
 

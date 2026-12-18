@@ -2,6 +2,7 @@ import express from "express";
 
 import {
   getEmployees,
+  getMyEmployee,
   getEmployeeById,
   createEmployee,
   updateEmployee,
@@ -11,6 +12,8 @@ import {
 const router = express.Router();
 
 router.get("/", getEmployees);
+// GET /api/hr/employees/me — caller's own linked profile (must stay before "/:id")
+router.get("/me", getMyEmployee);
 router.get("/:id", getEmployeeById);
 // PATCH /api/hr/employees/:id
 router.patch("/:id", updateEmployee);

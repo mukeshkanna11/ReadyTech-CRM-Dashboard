@@ -253,7 +253,7 @@ router.delete("/accounts/:id", auth, role("admin"), async (req, res) => {
 
 /* Email an ERP customer (Client) of this workspace: connected mailbox
    first, default ReadyTech sender (Resend) otherwise — same as Leads → Email */
-router.post("/customers/:id", auth, async (req, res) => {
+router.post("/customers/:id", auth, role("admin", "employee"), async (req, res) => {
   const subject = String(req.body?.subject || "").trim();
   const message = String(req.body?.message || "").trim();
   if (!subject || !message) return res.status(422).json({ success: false, message: "Subject and message are required" });

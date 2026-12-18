@@ -5,6 +5,9 @@ import User from "../models/User.js";
 import { activeUserScope } from "../utils/workspaceContext.js";
 import AuditLog from "../models/AuditLog.js";
 import Opportunity from "../models/Opportunity.js";
+import { triggerAutomation } from "../utils/automationEvents.js";
+import { leadAccessFilter } from "../utils/recordAccess.js";
+import { isWorkspaceAssignee, ASSIGNEE_ERROR, assigneePopulate } from "../utils/workspaceAssignee.js";
 import {
   sendLeadNotification,
   sendLeadAutoReply,
@@ -44,6 +47,10 @@ nextFollowUpAt,
         success: false,
         message: "Lead name is required",
       });
+    }
+
+    if (!(await isWorkspaceAssignee(assignedTo))) {
+      return res.status(400).json(ASSIGNEE_ERROR);
     }
 
     const lead = new Lead({
@@ -118,6 +125,14 @@ nextFollowUpAt,
     status: lead.status,
   },
 });
+
+    await triggerAutomation({
+      module: "Lead",
+      event: "created",
+      record: lead.toObject(),
+      recordId: lead._id,
+      userId: req.user._id,
+    });
 
     const populatedLead = await Lead.findById(lead._id).populate(
       "owner",
@@ -357,7 +372,7 @@ priority: "Medium",
 ========================================================= */
 export const listLeads = async (req, res) => {
   try {
-    const leads = await Lead.find()
+    const leads = await Lead.find(leadAccessFilter(req.user))
       .populate("owner", "name email")
       .populate("convertedOpportunity")
       .sort({ createdAt: -1 });
@@ -434,6 +449,14 @@ export const updateLead = async (req, res) => {
         success: false,
         message: "Lead not found",
       });
+    }
+
+    if (
+      req.body.assignedTo !== undefined &&
+      String(req.body.assignedTo ?? "").trim() !== String(existingLead.assignedTo ?? "").trim() &&
+      !(await isWorkspaceAssignee(req.body.assignedTo))
+    ) {
+      return res.status(400).json(ASSIGNEE_ERROR);
     }
 
     // =====================================================
@@ -610,6 +633,29 @@ export const updateLead = async (req, res) => {
         "AUDIT LOG ERROR:",
         auditError
       );
+    }
+
+    await triggerAutomation({
+      module: "Lead",
+      event: "updated",
+      record: existingLead.toObject(),
+      recordId: existingLead._id,
+      userId: req.user._id,
+    });
+
+    if (oldStatus !== existingLead.status) {
+      await triggerAutomation({
+        module: "Lead",
+        event: "statusChanged",
+        record: existingLead.toObject(),
+        recordId: existingLead._id,
+        userId: req.user._id,
+        metadata: {
+          field: "status",
+          fromValue: oldStatus,
+          toValue: existingLead.status,
+        },
+      });
     }
 
     // =====================================================
@@ -804,6 +850,40 @@ await AuditLog.create({
   },
 });
 
+    await triggerAutomation({
+      module: "Opportunity",
+      event: "created",
+      record: opportunity.toObject(),
+      recordId: opportunity._id,
+      userId: req.user._id,
+      metadata: { source: "leadConversion", leadId: String(lead._id) },
+    });
+
+    await triggerAutomation({
+      module: "Lead",
+      event: "updated",
+      record: lead.toObject(),
+      recordId: lead._id,
+      userId: req.user._id,
+      metadata: { source: "conversion" },
+    });
+
+    if (oldValue.status !== lead.status) {
+      await triggerAutomation({
+        module: "Lead",
+        event: "statusChanged",
+        record: lead.toObject(),
+        recordId: lead._id,
+        userId: req.user._id,
+        metadata: {
+          field: "status",
+          fromValue: oldValue.status,
+          toValue: lead.status,
+          source: "conversion",
+        },
+      });
+    }
+
     const updatedLead = await Lead.findById(lead._id)
       .populate("owner", "name email")
       .populate("convertedOpportunity");
@@ -861,10 +941,7 @@ export const getLeadTimeline = async (req, res) => {
     const activities = await Activity.find({
       lead: id,
     })
-      .populate(
-        "assignedTo",
-        "name email"
-      )
+      .populate(assigneePopulate("name email"))
       .populate(
         "createdBy",
         "name email"

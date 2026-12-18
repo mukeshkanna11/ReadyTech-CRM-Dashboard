@@ -19,12 +19,55 @@ import {
   Boxes,
   TrendingUp,
   Printer,
+  Tag,
+  ChartColumn,
+  ScanBarcode,
+  Workflow,
+  Plug,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import ProductBarcodeImage from "../components/ProductBarcode";
 import {
   getProductBarcode,
   printProductBarcode,
 } from "../utils/productBarcode";
+
+/* =========================================================
+   HERO + KPI presentation helpers (decorative / formatting only)
+========================================================= */
+const prNum = (n) => Number(n || 0).toLocaleString("en-IN");
+const prInr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+
+const prHeroItem = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const PR_HIGHLIGHTS = [
+  { label: "Product Catalog", Icon: Package },
+  { label: "Inventory Control", Icon: Boxes },
+  { label: "Pricing Management", Icon: Tag },
+  { label: "CRM Integration", Icon: Plug },
+  { label: "ERP Workflow", Icon: Workflow },
+];
+
+const PR_FLOATERS = [
+  { Icon: Package, className: "top-8 left-[8%]", delay: "0s" },
+  { Icon: Tag, className: "top-[44%] left-[48%]", delay: "-2.3s" },
+  { Icon: Boxes, className: "top-10 right-[4%]", delay: "-4.1s" },
+  { Icon: ChartColumn, className: "bottom-8 left-[14%]", delay: "-1.2s" },
+  { Icon: ScanBarcode, className: "bottom-10 right-[10%] scale-90 opacity-80", delay: "-3.3s" },
+];
+
+/* Connected product catalog tiles (top-left corners) in a 600x260 viewBox */
+const PR_TILES = [
+  [340, 40], [420, 30], [500, 50], [560, 110],
+  [380, 110], [460, 120], [300, 150], [520, 180],
+];
+const PR_TILE_LINKS = [
+  [0, 1], [1, 2], [2, 3], [0, 4], [1, 5], [4, 5],
+  [5, 3], [4, 6], [5, 7], [3, 7],
+];
 
 export default function Products() {
   const [products, setProducts] = useState([]);
@@ -159,37 +202,96 @@ const inventoryValue = products.reduce(
       {/* ================= ENTERPRISE CRM PRODUCTS HEADER ================= */}
 <div className="space-y-6">
 
-  {/* Main Header */}
-  <div className="relative p-6 overflow-hidden bg-white border shadow-sm rounded-3xl border-slate-200">
+  {/* Main Header — Product Catalog & Sales Intelligence hero */}
+  <div className="relative p-6 overflow-hidden shadow-xl pr-hero sm:p-7 rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-cyan-900 ring-1 ring-white/10">
 
-    {/* Background Effects */}
-    <div className="absolute rounded-full -right-24 -top-24 h-72 w-72 bg-indigo-500/10 blur-3xl" />
-    <div className="absolute bottom-0 rounded-full -left-24 h-52 w-52 bg-blue-500/10 blur-3xl" />
+    {/* Background: soft blue/cyan lighting + connected catalog (decorative) */}
+    <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+      <div className="absolute rounded-full pr-hero-glow -right-24 -top-24 h-72 w-72 bg-cyan-400/20 blur-3xl" />
+      <div className="absolute bottom-0 rounded-full pr-hero-glow pr-hero-glow--alt -left-24 h-60 w-60 bg-blue-500/20 blur-3xl" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/50 to-transparent" />
+      <div className="absolute inset-0 pr-hero-grid" />
+      <svg
+        className="absolute inset-y-0 right-0 w-full h-full pr-hero-net md:w-2/3"
+        viewBox="0 0 600 260"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        {PR_TILE_LINKS.map(([a, b], i) => (
+          <line
+            key={`l${i}`}
+            x1={PR_TILES[a][0] + 18}
+            y1={PR_TILES[a][1] + 14}
+            x2={PR_TILES[b][0] + 18}
+            y2={PR_TILES[b][1] + 14}
+            className="pr-hero-link"
+            style={{ animationDelay: `${-i * 0.5}s` }}
+          />
+        ))}
+        {PR_TILES.map(([x, y], i) => (
+          <rect
+            key={`t${i}`}
+            x={x}
+            y={y}
+            width="36"
+            height="28"
+            rx="7"
+            className="pr-hero-tile"
+            style={{ animationDelay: `${i * 0.55}s` }}
+          />
+        ))}
+        <polyline
+          points="300,235 350,215 400,222 450,190 500,198 560,160"
+          className="pr-hero-trend"
+        />
+      </svg>
+    </div>
+
+    {/* Floating product / tag / box / analytics icons (decorative, wide screens) */}
+    <div aria-hidden="true" className="absolute inset-y-0 hidden pointer-events-none right-64 w-[16%] 2xl:block">
+      {PR_FLOATERS.map(({ Icon, className, delay }) => (
+        <span
+          key={className}
+          className={`pr-hero-float absolute grid w-9 h-9 border place-items-center rounded-xl border-cyan-300/20 bg-white/5 text-cyan-200 backdrop-blur-md ${className}`}
+          style={{ animationDelay: delay }}
+        >
+          <Icon size={16} />
+        </span>
+      ))}
+    </div>
 
 
     <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
 
       {/* Left Content */}
-      <div className="space-y-4">
+      <motion.div
+        className="space-y-4"
+        initial="hidden"
+        animate="show"
+        variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+      >
 
-        <div className="flex items-center gap-3">
+        <motion.div variants={prHeroItem} className="flex items-center gap-3">
 
-          <div className="flex items-center justify-center w-12 h-12 shadow-lg rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 shadow-indigo-500/20">
+          <div className="relative flex items-center justify-center w-12 h-12 shadow-lg shrink-0 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 shadow-cyan-500/30">
+            <span aria-hidden="true" className="absolute inset-0 rounded-2xl pr-hero-ring" />
             <Package size={24} className="text-white" />
           </div>
 
 
-          <div>
+          <div className="min-w-0">
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
 
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-                CRM Products
+              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                CRM{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 via-cyan-200 to-teal-200">
+                  Products
+                </span>
               </h1>
 
 
-              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-600">
+              <span className="px-3 py-1 text-xs font-semibold border rounded-full bg-emerald-400/10 text-emerald-300 border-emerald-400/20">
                 Active
               </span>
 
@@ -198,9 +300,9 @@ const inventoryValue = products.reduce(
 
             <div className="flex items-center gap-2 mt-1">
 
-              <span className="w-2 h-2 rounded-full animate-pulse bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full animate-pulse bg-emerald-400" />
 
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-300">
                 ReadyTech CRM & ERP Product Management Module
               </p>
 
@@ -208,80 +310,60 @@ const inventoryValue = products.reduce(
 
           </div>
 
-        </div>
+        </motion.div>
 
 
 
-        <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
+        <motion.p variants={prHeroItem} className="max-w-3xl text-sm leading-relaxed text-slate-300">
 
           Manage complete product lifecycle including product catalog,
           pricing, inventory visibility, and business operations across
           ReadyTech Solutions CRM & ERP ecosystem.
 
-        </p>
+        </motion.p>
 
 
 
         {/* Product Module Highlights */}
-        <div className="flex flex-wrap gap-3 pt-2">
+        <motion.div variants={prHeroItem} className="flex flex-wrap gap-2 pt-1 sm:gap-3">
 
-          {[
-            "Product Catalog",
-            "Inventory Control",
-            "Pricing Management",
-            "CRM Integration",
-            "ERP Workflow",
-          ].map((item) => (
+          {PR_HIGHLIGHTS.map(({ label, Icon }) => (
 
             <div
-              key={item}
-              className="px-4 py-2 text-xs font-semibold border rounded-xl border-slate-200 bg-slate-50 text-slate-700"
+              key={label}
+              className="pr-hero-chip group inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-xl border-white/15 bg-white/[0.07] text-slate-200 backdrop-blur hover:border-cyan-300/40 hover:bg-white/[0.12] hover:text-white hover:shadow-[0_0_16px_-4px_rgba(34,211,238,0.45)]"
             >
-              {item}
+              <Icon size={13} aria-hidden="true" className="transition-transform duration-300 text-cyan-300 group-hover:scale-110" />
+              {label}
             </div>
 
           ))}
 
-        </div>
+        </motion.div>
 
 
-      </div>
+      </motion.div>
 
 
 
 
       {/* Action Buttons */}
-      <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+      <motion.div
+        className="flex flex-col gap-3 sm:flex-row lg:flex-col shrink-0"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.3, ease: "easeOut" }}
+      >
 
 
         <button
           onClick={fetchProducts}
-          className="
-            group
-            flex
-            items-center
-            justify-center
-            gap-2
-            rounded-xl
-            border
-            border-slate-200
-            bg-white
-            px-5
-            py-2.5
-            text-sm
-            font-medium
-            text-slate-700
-            shadow-sm
-            transition-all
-            hover:border-indigo-300
-            hover:bg-indigo-50
-            hover:text-indigo-700
-          "
+          className="flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white transition-all duration-300 border group rounded-xl border-white/20 bg-white/10 backdrop-blur-xl hover:bg-white/20 hover:border-cyan-300/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/20 active:translate-y-0 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
         >
 
           <RefreshCw
             size={16}
-            className="transition-transform duration-500 group-hover:rotate-180"
+            className={loading ? "animate-spin" : "transition-transform duration-500 group-hover:rotate-180"}
           />
 
           Refresh Products
@@ -295,37 +377,17 @@ const inventoryValue = products.reduce(
             setForm(emptyForm);
             setDrawerOpen(true);
           }}
-          className="
-            flex
-            items-center
-            justify-center
-            gap-2
-            rounded-xl
-            bg-gradient-to-r
-            from-slate-900
-            via-indigo-900
-            to-blue-900
-            px-6
-            py-2.5
-            text-sm
-            font-semibold
-            text-white
-            shadow-lg
-            shadow-indigo-500/20
-            transition-all
-            hover:-translate-y-0.5
-            hover:shadow-xl
-          "
+          className="relative flex items-center justify-center gap-2 px-6 py-2.5 overflow-hidden text-sm font-semibold text-white transition-all duration-300 shadow-lg group rt-hero-cta rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 shadow-cyan-500/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-cyan-500/30 active:translate-y-0 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
         >
 
-          <Plus size={17} />
+          <Plus size={17} className="transition-transform duration-300 group-hover:rotate-90" />
 
           Add New Product
 
         </button>
 
 
-      </div>
+      </motion.div>
 
 
     </div>
@@ -414,11 +476,17 @@ const inventoryValue = products.reduce(
 
       
       {/* ================= ENTERPRISE KPI CARDS ================= */}
-<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+<motion.div
+  className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"
+  initial="hidden"
+  animate="show"
+  variants={{ show: { transition: { staggerChildren: 0.06 } } }}
+>
 
   <Kpi
     title="Total Products"
     value={totalProducts}
+    format={prNum}
     icon={Package}
     subtitle="Product catalog"
     trend="+12% this month"
@@ -429,6 +497,7 @@ const inventoryValue = products.reduce(
   <Kpi
     title="Active Products"
     value={activeProducts}
+    format={prNum}
     icon={Layers}
     subtitle="Currently available"
     trend="Healthy stock"
@@ -439,6 +508,7 @@ const inventoryValue = products.reduce(
   <Kpi
     title="Low Stock Alerts"
     value={lowStock.length}
+    format={prNum}
     icon={AlertTriangle}
     subtitle="Requires attention"
     trend="Action needed"
@@ -449,14 +519,15 @@ const inventoryValue = products.reduce(
 
   <Kpi
     title="Inventory Value"
-    value={`₹${inventoryValue.toLocaleString()}`}
+    value={inventoryValue}
+    format={prInr}
     icon={IndianRupee}
     subtitle="Total asset value"
     trend="Live valuation"
     gradient="from-violet-500 to-purple-600"
   />
 
-</div>
+</motion.div>
 
      {/* ================= ENTERPRISE CATEGORY INSIGHTS ================= */}
 <div className="relative p-6 overflow-hidden bg-white border shadow-sm rounded-3xl border-slate-200">
@@ -895,14 +966,14 @@ const inventoryValue = products.reduce(
                     setForm(p);
                     setDrawerOpen(true);
                   }}
-                  className="p-2 transition bg-white border rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600"
+                  className="p-2 transition duration-200 bg-white border rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-md hover:shadow-indigo-500/10 active:translate-y-0 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
                 >
                   <Pencil size={16} />
                 </button>
 
                 <button
                   onClick={() => deleteProduct(p._id)}
-                  className="p-2 text-red-600 transition border border-red-200 rounded-xl bg-red-50 hover:bg-red-100"
+                  className="p-2 text-red-600 transition duration-200 border border-red-200 rounded-xl bg-red-50 hover:bg-red-100 hover:-translate-y-0.5 hover:shadow-md hover:shadow-red-500/10 active:translate-y-0 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -1205,20 +1276,66 @@ const inventoryValue = products.reduce(
   );
 }
 
+/* Eased count-up to the real value (≤700ms); animates from the previously shown value */
+function usePrCountUp(target, duration = 700) {
+  const end = Number(target) || 0;
+  const [val, setVal] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const from = fromRef.current;
+    if (reduce || from === end) {
+      fromRef.current = end;
+      setVal(end);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = t < 1 ? Math.round(from + (end - from) * eased) : end;
+      fromRef.current = v;
+      setVal(v);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [end, duration]);
+
+  return val;
+}
+
+const prKpiItem = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+};
+
 const Kpi = ({
   title,
   value,
+  format,
   icon: Icon,
   subtitle,
   trend,
   gradient,
   danger
 }) => {
+  const shown = usePrCountUp(value);
 
   return (
-    <div
-      className="relative p-5 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-3xl border-slate-200 hover:-translate-y-1 hover:shadow-xl"
+    <motion.div
+      variants={prKpiItem}
+      whileHover={{ y: -4, transition: { duration: 0.25, ease: "easeOut" } }}
+      className="relative p-5 overflow-hidden bg-white border shadow-sm pr-kpi group rounded-3xl border-slate-200 transition-[box-shadow,border-color] duration-300 hover:shadow-xl hover:shadow-slate-900/10 hover:border-slate-300"
     >
+
+      {/* Animated accent line */}
+      <span
+        aria-hidden="true"
+        className={`pr-kpi-bar absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${gradient} opacity-50 transition-opacity duration-300 group-hover:opacity-100`}
+      />
 
       {/* Glow */}
       <div
@@ -1233,6 +1350,9 @@ const Kpi = ({
           ${gradient}
           opacity-10
           blur-2xl
+          transition-opacity
+          duration-300
+          group-hover:opacity-25
         `}
       />
 
@@ -1241,15 +1361,15 @@ const Kpi = ({
 
 
         {/* Text */}
-        <div>
+        <div className="min-w-0">
 
           <p className="text-sm font-medium text-slate-500">
             {title}
           </p>
 
 
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-            {value}
+          <h2 className="mt-3 text-3xl font-bold tracking-tight truncate text-slate-900 tabular-nums">
+            {format ? format(shown) : value}
           </h2>
 
 
@@ -1282,29 +1402,30 @@ const Kpi = ({
 
 
         {/* Icon */}
-        <div
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.4, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
           className={`
             flex
             h-12
             w-12
+            shrink-0
             items-center
             justify-center
             rounded-2xl
             bg-gradient-to-br
             ${gradient}
             shadow-lg
-            transition-transform
-            duration-300
-            group-hover:scale-110
           `}
         >
-          <Icon size={23} className="text-white" />
-        </div>
+          <Icon size={23} className="text-white transition-transform duration-300 pr-kpi-icon group-hover:scale-110 group-hover:-rotate-6" />
+        </motion.div>
 
 
       </div>
 
 
-    </div>
+    </motion.div>
   );
 };

@@ -1,6 +1,7 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
 import role from "../middlewares/role.js";
+import validateObjectId from "../middlewares/validateObjectId.js";
 import {
   createClient,
   getClients,
@@ -20,8 +21,8 @@ const router = express.Router();
 
 router.post("/", auth, role("admin"), createClient);      // Create new client
 router.get("/", auth, role("admin"), getClients);         // Get all clients
-router.get("/:id", auth, role("admin"), getClientById);   // Get single client
-router.put("/:id", auth, role("admin"), updateClient);    // Update client
-router.delete("/:id", auth, role("admin"), deleteClient); // Delete client
+router.get("/:id", auth, role("admin"), validateObjectId, getClientById);   // Get single client
+router.put("/:id", auth, role("admin"), validateObjectId, updateClient);    // Update client
+router.delete("/:id", auth, role("admin"), validateObjectId, deleteClient); // Delete client
 
 export default router;
