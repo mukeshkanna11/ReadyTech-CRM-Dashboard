@@ -23,6 +23,8 @@ export default function PurchaseOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [vendorFilter, setVendorFilter] = useState("ALL");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   /* ===== SELECTION SOURCES (existing APIs) ===== */
@@ -223,12 +225,23 @@ export default function PurchaseOrders() {
 
   /* ================= DERIVED DATA ================= */
   const filtered = useMemo(() => {
-    return orders.filter(
-      (o) =>
-        (o.poNumber || "").toLowerCase().includes(search.toLowerCase()) ||
-        (o.vendor?.name || "").toLowerCase().includes(search.toLowerCase())
-    );
-  }, [orders, search]);
+    const query = search.trim().toLowerCase();
+
+    return orders.filter((o) => {
+      const matchesSearch =
+        !query ||
+        (o.poNumber || "").toLowerCase().includes(query) ||
+        (o.vendor?.name || "").toLowerCase().includes(query);
+
+      const matchesStatus =
+        statusFilter === "ALL" || o.status === statusFilter;
+
+      const matchesVendor =
+        vendorFilter === "ALL" || (o.vendor?.name || "") === vendorFilter;
+
+      return matchesSearch && matchesStatus && matchesVendor;
+    });
+  }, [orders, search, statusFilter, vendorFilter]);
 
   const totalPO = orders.length;
   const draftPO = orders.filter((o) => o.status === "DRAFT").length;
@@ -243,6 +256,51 @@ export default function PurchaseOrders() {
       )
     );
   }, 0);
+
+  const exportOrders = () => {
+    if (!filtered.length) {
+      toast.error("No purchase orders available to export");
+      return;
+    }
+
+    const escapeCSV = (value) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const rows = [
+      ["PO Number", "Vendor", "Items", "Quantity", "Amount", "Status", "Created"],
+      ...filtered.map((po) => {
+        const items = po.items || [];
+        const quantity = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+        const amount = items.reduce(
+          (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.cost) || 0),
+          0
+        );
+
+        return [
+          po.poNumber,
+          po.vendor?.name,
+          items.length,
+          quantity,
+          amount,
+          po.status,
+          po.createdAt ? new Date(po.createdAt).toLocaleDateString() : "",
+        ];
+      }),
+    ];
+
+    const csv = rows.map((row) => row.map(escapeCSV).join(",")).join("\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `purchase-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Purchase orders exported");
+  };
 
   /* ================= DASHBOARD STATS ================= */
 
@@ -281,261 +339,132 @@ export default function PurchaseOrders() {
   /* ================= UI ================= */
   return (
     <div className="space-y-4">
-      {/* ===================== ENTERPRISE HEADER ===================== */}
+      {/* ================= INTELLIGENT PROCUREMENT STUDIO ================= */}
+      <style>{`
+        @keyframes procurement-rise {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes procurement-orbit {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .procurement-enter {
+          animation: procurement-rise .65s cubic-bezier(.2,.75,.25,1) both;
+        }
+        .procurement-orbit {
+          animation: procurement-orbit 24s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .procurement-enter, .procurement-orbit { animation: none !important; }
+        }
+      `}</style>
 
-      <div className="relative p-8 overflow-hidden text-white shadow-2xl rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-900 to-blue-900">
+      <section className="relative overflow-hidden rounded-[2rem] border border-[#e8e6dc] bg-[#f5f4ed] p-6 shadow-sm sm:p-9">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border border-[#c6d4c4]/70 procurement-orbit" />
+        <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-dashed border-[#b8c9b5]/80 procurement-orbit" />
+        <div className="pointer-events-none absolute right-12 top-12 h-40 w-40 rounded-full bg-[#c9d9c5]/40 blur-3xl" />
 
-        {/* Background Effects */}
-        <div className="absolute rounded-full -top-16 -right-16 h-72 w-72 bg-indigo-500/20 blur-3xl" />
-        <div className="absolute rounded-full -bottom-20 -left-20 h-72 w-72 bg-cyan-500/10 blur-3xl" />
-
-        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
-
-          {/* Left */}
-          <div>
-
-            <div className="inline-flex items-center gap-2 px-4 py-2 mb-4 text-xs font-semibold tracking-wider text-blue-100 uppercase border rounded-full border-white/20 bg-white/10">
-
-              <ShoppingCart size={14} />
-
-              Procurement Management
-
+        <div className="relative flex flex-col justify-between gap-8 xl:flex-row xl:items-end">
+          <div className="max-w-3xl procurement-enter">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#c9d7c5] bg-white/75 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[.19em] text-[#42634b]">
+              <span className="h-2 w-2 rounded-full bg-[#6e9b70] shadow-[0_0_0_4px_rgba(110,155,112,.13)]" />
+              Procurement Intelligence · ERP
             </div>
 
-            <h1 className="text-4xl font-bold tracking-tight">
-              Purchase Orders
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[.24em] text-[#9a8058]">
+              Source smarter. Purchase better.
+            </p>
+            <h1 className="text-4xl font-semibold tracking-tight text-[#24392e] sm:text-5xl">
+              Purchase Orders<span className="text-[#b47d4c]">.</span>
             </h1>
-
-            <p className="max-w-3xl mt-3 text-base leading-7 text-slate-300">
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-[#68766b] sm:text-base">
               Streamline procurement workflows, manage vendor purchases,
-              monitor stock inflow, approve purchase requests, and track
-              order lifecycle with enterprise-grade visibility.
+              monitor stock inflow, and track every order with clarity.
             </p>
 
-            {/* Quick Stats */}
-            <div className="flex flex-wrap gap-5 mt-6">
-
+            <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
               <div>
-                <p className="text-3xl font-bold">
-                  {totalPO}
-                </p>
-                <p className="text-sm text-slate-300">
-                  Purchase Orders
-                </p>
+                <p className="text-3xl font-semibold tracking-tight text-[#263d30]">{totalPO}</p>
+                <p className="mt-1 text-xs font-medium text-[#788579]">Purchase orders</p>
               </div>
-
-              <div className="w-px h-10 bg-white/20" />
-
+              <div className="hidden h-10 w-px bg-[#d9ded3] sm:block" />
               <div>
-                <p className="text-3xl font-bold text-emerald-400">
-                  {activeVendors}
-                </p>
-                <p className="text-sm text-slate-300">
-                  Active Vendors
-                </p>
+                <p className="text-3xl font-semibold tracking-tight text-[#557c5b]">{activeVendors}</p>
+                <p className="mt-1 text-xs font-medium text-[#788579]">Vendors engaged</p>
               </div>
-
-              <div className="w-px h-10 bg-white/20" />
-
+              <div className="hidden h-10 w-px bg-[#d9ded3] sm:block" />
               <div>
-                <p className="text-3xl font-bold text-cyan-400">
-                  ₹{totalPurchaseValue.toLocaleString()}
+                <p className="text-2xl font-semibold tracking-tight text-[#a97848] sm:text-3xl">
+                  ₹{totalPurchaseValue.toLocaleString("en-IN")}
                 </p>
-                <p className="text-sm text-slate-300">
-                  Total Procurement
-                </p>
+                <p className="mt-1 text-xs font-medium text-[#788579]">Total procurement value</p>
               </div>
-
             </div>
-
           </div>
 
-          {/* Right */}
-          <div className="flex flex-wrap items-center justify-end gap-4">
-
-            {/* Refresh */}
+          <div className="relative flex shrink-0 flex-wrap gap-3 procurement-enter" style={{ animationDelay: ".12s" }}>
             <button
               onClick={fetchOrders}
-              className="flex h-14 min-w-[180px] items-center justify-center gap-2 rounded-2xl bg-white px-6 font-semibold text-slate-900 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#d8ded4] bg-white/85 px-5 text-sm font-semibold text-[#425b48] shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#8da98d] hover:shadow-lg"
             >
-              <RefreshCcw
-                size={18}
-                className={loading ? "animate-spin" : ""}
-              />
+              <RefreshCcw size={16} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
-
-            {/* Create PO */}
             <button
               onClick={openCreate}
-              className="flex h-14 min-w-[220px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 px-6 font-semibold text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#315b43] px-5 text-sm font-semibold text-white shadow-lg shadow-[#315b43]/15 transition duration-300 hover:-translate-y-1 hover:bg-[#244a35] hover:shadow-xl"
             >
-              <Plus size={18} />
+              <Plus size={17} />
               Create Purchase Order
             </button>
+          </div>
+        </div>
+      </section>
 
-            {/* Export */}
-            <button
-              className="flex h-14 min-w-[180px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 font-semibold text-white backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:bg-white/20 hover:shadow-2xl"
+      {/* PROCUREMENT PERFORMANCE */}
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Total purchase orders", value: totalPO, note: "All recorded orders", icon: FileText, tone: "green" },
+          { label: "Draft orders", value: draftPO, note: "Orders in draft status", icon: Clock, tone: "copper" },
+          { label: "Confirmed orders", value: confirmedPO, note: "Non-draft orders", icon: CheckCircle, tone: "sage" },
+          { label: "Total procurement", value: `₹${totalSpend.toLocaleString("en-IN")}`, note: "Combined order value", icon: IndianRupee, tone: "ink" },
+        ].map((item, index) => {
+          const Icon = item.icon;
+          const tones = {
+            green: "bg-[#315b43] text-white",
+            copper: "bg-[#a97848] text-white",
+            sage: "bg-[#e5eee3] text-[#42634b]",
+            ink: "bg-[#34453d] text-white",
+          };
+
+          return (
+            <article
+              key={item.label}
+              className="procurement-enter group relative overflow-hidden rounded-2xl border border-[#e8e8df] bg-white p-5 shadow-[0_5px_22px_rgba(40,55,42,.045)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(40,55,42,.10)]"
+              style={{ animationDelay: `${index * 90}ms` }}
             >
-              <Download size={18} />
-              Export
-            </button>
-
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* ===================== ENTERPRISE KPI CARDS ===================== */}
-
-      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-
-        {/* Total Purchase Orders */}
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800 hover:-translate-y-1 hover:shadow-2xl">
-
-          <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
-
-          <div className="relative flex items-start justify-between">
-
-            <div>
-
-              <p className="text-sm text-blue-100">
-                Total Purchase Orders
-              </p>
-
-              <h2 className="mt-3 text-4xl font-bold">
-                {totalPO}
-              </h2>
-
-              <p className="mt-3 text-sm text-blue-100">
-                All procurement orders
-              </p>
-
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white/15">
-              <FileText size={30} />
-            </div>
-
-          </div>
-
-          <div className="h-2 mt-5 rounded-full bg-white/20">
-            <div className="w-4/5 h-full bg-white rounded-full" />
-          </div>
-
-        </div>
-
-        {/* Draft Orders */}
-
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-amber-500 to-orange-700 hover:-translate-y-1 hover:shadow-2xl">
-
-          <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
-
-          <div className="relative flex items-start justify-between">
-
-            <div>
-
-              <p className="text-sm text-amber-100">
-                Draft Orders
-              </p>
-
-              <h2 className="mt-3 text-4xl font-bold">
-                {draftPO}
-              </h2>
-
-              <p className="mt-3 text-sm text-amber-100">
-                Awaiting approval
-              </p>
-
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white/15">
-              <Clock size={30} />
-            </div>
-
-          </div>
-
-          <div className="h-2 mt-5 rounded-full bg-white/20">
-            <div className="w-2/5 h-full bg-white rounded-full" />
-          </div>
-
-        </div>
-
-        {/* Confirmed Orders */}
-
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-emerald-500 to-green-700 hover:-translate-y-1 hover:shadow-2xl">
-
-          <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
-
-          <div className="relative flex items-start justify-between">
-
-            <div>
-
-              <p className="text-sm text-green-100">
-                Confirmed Orders
-              </p>
-
-              <h2 className="mt-3 text-4xl font-bold">
-                {confirmedPO}
-              </h2>
-
-              <p className="mt-3 text-sm text-green-100">
-                Successfully approved
-              </p>
-
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white/15">
-              <CheckCircle size={30} />
-            </div>
-
-          </div>
-
-          <div className="h-2 mt-5 rounded-full bg-white/20">
-            <div className="w-3/4 h-full bg-white rounded-full" />
-          </div>
-
-        </div>
-
-        {/* Total Spend */}
-
-        <div className="relative p-6 overflow-hidden text-white transition-all duration-300 shadow-xl rounded-3xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-700 hover:-translate-y-1 hover:shadow-2xl">
-
-          <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-white/10 blur-3xl" />
-
-          <div className="relative flex items-start justify-between">
-
-            <div>
-
-              <p className="text-sm text-purple-100">
-                Total Spend
-              </p>
-
-              <h2 className="mt-3 text-4xl font-bold">
-                ₹{totalSpend.toLocaleString()}
-              </h2>
-
-              <p className="mt-3 text-sm text-purple-100">
-                Procurement investment
-              </p>
-
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white/15">
-              <IndianRupee size={30} />
-            </div>
-
-          </div>
-
-          <div className="h-2 mt-5 rounded-full bg-white/20">
-            <div className="h-full w-[90%] rounded-full bg-white" />
-          </div>
-
-        </div>
-
-      </div>
+              <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#e9eee5]/70 blur-2xl transition duration-500 group-hover:scale-150" />
+              <div className="relative flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#879187]">{item.label}</p>
+                  <p className="mt-4 break-words text-3xl font-semibold tracking-tight text-[#293b30]">{item.value}</p>
+                  <p className="mt-2 text-xs text-[#929b91]">{item.note}</p>
+                </div>
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tones[item.tone]} transition duration-300 group-hover:rotate-[-6deg] group-hover:scale-110`}>
+                  <Icon size={20} />
+                </div>
+              </div>
+              <div className="relative mt-5 h-1 overflow-hidden rounded-full bg-[#edf0e9]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#668b68] to-[#b18a5d] transition-all duration-1000"
+                  style={{ width: `${totalPO ? Math.max(8, Math.min(100, (Number(item.value) / Math.max(totalPO, draftPO, confirmedPO, totalSpend, 1)) * 100)) : 8}%` }}
+                />
+              </div>
+            </article>
+          );
+        })}
+      </section>
 
       {/* ===================== ENTERPRISE ACTION BAR ===================== */}
 
@@ -579,29 +508,28 @@ export default function PurchaseOrders() {
 
             </div>
 
-            {/* Status */}
-
-            <select className="px-4 py-3 text-sm border rounded-2xl border-slate-200 bg-slate-50 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-
-              <option>All Status</option>
-              <option>Draft</option>
-              <option>Pending</option>
-              <option>Approved</option>
-              <option>Received</option>
-              <option>Cancelled</option>
-
+            {/* Functional Status Filter */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-[#e0e5dc] bg-[#f8f9f5] px-4 py-3 text-sm text-[#425448] outline-none transition focus:border-[#719273] focus:ring-4 focus:ring-[#719273]/10"
+            >
+              <option value="ALL">All Statuses</option>
+              {[...new Set(orders.map((o) => o.status).filter(Boolean))].map((status) => (
+                <option key={status} value={status}>{status}</option>
+              ))}
             </select>
 
-            {/* Vendor */}
-
-            <select className="px-4 py-3 text-sm border rounded-2xl border-slate-200 bg-slate-50 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-
-              <option>All Vendors</option>
-
-              {[...new Set(orders.map(o => o.vendor?.name).filter(Boolean))].map(v => (
-                <option key={v}>{v}</option>
+            {/* Functional Vendor Filter */}
+            <select
+              value={vendorFilter}
+              onChange={(e) => setVendorFilter(e.target.value)}
+              className="rounded-xl border border-[#e0e5dc] bg-[#f8f9f5] px-4 py-3 text-sm text-[#425448] outline-none transition focus:border-[#719273] focus:ring-4 focus:ring-[#719273]/10"
+            >
+              <option value="ALL">All Vendors</option>
+              {[...new Set(orders.map((o) => o.vendor?.name).filter(Boolean))].map((vendor) => (
+                <option key={vendor} value={vendor}>{vendor}</option>
               ))}
-
             </select>
 
             {/* Refresh */}
@@ -619,7 +547,10 @@ export default function PurchaseOrders() {
 
             {/* Export */}
 
-            <button className="flex items-center gap-2 px-5 py-3 text-sm font-semibold transition border rounded-2xl border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-white dark:hover:bg-slate-800">
+            <button
+              onClick={exportOrders}
+              className="flex items-center gap-2 rounded-xl border border-[#dce3d9] bg-white px-5 py-3 text-sm font-semibold text-[#49614e] transition duration-300 hover:-translate-y-0.5 hover:border-[#8da98d] hover:bg-[#f5f8f2]"
+            >
 
               <Download size={17} />
 

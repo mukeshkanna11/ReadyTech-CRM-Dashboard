@@ -15,7 +15,7 @@ import {
   BarChart3,
   Target,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import API from "../services/api";
 import toast from "react-hot-toast";
 
@@ -52,6 +52,7 @@ const tabs = [
 ];
 
 export default function SalesforceModule() {
+  const shouldReduceMotion = useReducedMotion();
   const [activeTab, setActiveTab] = useState("leads");
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -104,8 +105,8 @@ useEffect(() => {
     const qualified = statuses.filter(
       (status) => status === "qualified"
     ).length;
-    const converted = statuses.filter(
-      (status) => status === "converted"
+    const converted = leads.filter(
+      (lead) => lead?.isConverted === true
     ).length;
 
     return {
@@ -122,90 +123,122 @@ useEffect(() => {
   return (
   <div className="min-h-screen p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 lg:p-8">
 
-   {/* ================= ENTERPRISE HERO ================= */}
+   {/* ================= PREMIUM TECHNOLOGY HERO ================= */}
 
-<motion.div
-  initial={{ opacity: 0, y: -20 }}
+<motion.section
+  initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
   animate={{ opacity: 1, y: 0 }}
-  transition={{ duration: 0.5 }}
-  className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-slate-950 via-indigo-900 to-blue-900 shadow-2xl"
+  transition={{ duration: shouldReduceMotion ? 0 : 0.7 }}
+  className="relative isolate overflow-hidden rounded-[30px] border border-cyan-400/20 bg-[#071225] shadow-[0_25px_90px_rgba(15,23,42,0.28)]"
 >
+  {/* Animated technology background */}
+  <div className="absolute inset-0 -z-10 overflow-hidden">
+    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_15%,rgba(14,165,233,0.24),transparent_42%),radial-gradient(ellipse_at_85%_75%,rgba(99,102,241,0.24),transparent_45%)]" />
+    <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(125,211,252,0.35)_1px,transparent_1px),linear-gradient(90deg,rgba(125,211,252,0.35)_1px,transparent_1px)] [background-size:42px_42px]" />
+    <motion.div
+      className="absolute -right-28 -top-36 h-96 w-96 rounded-full border border-cyan-300/20"
+      animate={shouldReduceMotion ? {} : { rotate: 360 }}
+      transition={{ duration: 35, repeat: Infinity, ease: "linear" }}
+    >
+      <div className="absolute left-16 top-10 h-3 w-3 rounded-full bg-cyan-300 shadow-[0_0_25px_8px_rgba(34,211,238,0.35)]" />
+    </motion.div>
+    <motion.div
+      className="absolute -bottom-40 -left-20 h-80 w-80 rounded-full bg-blue-500/20 blur-[90px]"
+      animate={shouldReduceMotion ? {} : { scale: [1, 1.2, 1], opacity: [0.35, 0.7, 0.35] }}
+      transition={{ duration: 8, repeat: Infinity }}
+    />
+    <div className="absolute left-0 top-1/2 h-px w-full rotate-[-13deg] bg-gradient-to-r from-transparent via-cyan-300/25 to-transparent" />
+  </div>
 
-  {/* Background Effects */}
+  <div className="relative z-10 grid gap-10 p-7 sm:p-9 lg:grid-cols-[1.3fr_0.7fr] lg:items-center lg:p-12">
+    {/* Main content */}
+    <div>
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, x: -18 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: shouldReduceMotion ? 0 : 0.15 }}
+        className="mb-6 inline-flex flex-wrap items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/[0.08] px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-100 backdrop-blur-xl"
+      >
+        <Activity size={15} className="text-cyan-300" />
+        ReadyTech Solutions
+        <span className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] tracking-wider text-emerald-300">
+          ENTERPRISE CRM
+        </span>
+      </motion.div>
 
-  <div className="absolute rounded-full -top-24 -right-24 h-72 w-72 bg-indigo-500/20 blur-3xl" />
-  <div className="absolute rounded-full -bottom-24 -left-24 h-72 w-72 bg-blue-500/10 blur-3xl" />
-  <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
+      <motion.h1
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: shouldReduceMotion ? 0 : 0.2 }}
+        className="max-w-3xl text-4xl font-black leading-[1.12] tracking-tight text-white sm:text-5xl xl:text-6xl"
+      >
+        ReadyTech CRM
+        <span className="mt-2 block bg-gradient-to-r from-cyan-300 via-blue-300 to-violet-300 bg-clip-text text-transparent">
+          Dashboard
+        </span>
+      </motion.h1>
 
-  <div className="relative z-10 p-8 lg:p-10">
+      <p className="mt-6 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base sm:leading-8">
+        Centralize customer relationships, manage leads, monitor sales
+        performance, automate follow-ups, and drive business growth through
+        an enterprise-grade CRM platform built by ReadyTech Solutions.
+      </p>
 
-    <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-
-      {/* Left */}
-
-      <div className="max-w-4xl">
-
-        <div className="inline-flex items-center gap-2 px-4 py-2 mb-4 text-xs font-semibold tracking-wider text-blue-100 uppercase border rounded-full border-white/10 bg-white/10 backdrop-blur">
-
-          🚀 ReadyTech Solutions
-
-          <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-            Enterprise CRM
-          </span>
-
-        </div>
-
-        <h1 className="text-4xl font-extrabold leading-tight text-white lg:text-5xl">
-
-          ReadyTech CRM Dashboard
-
-        </h1>
-
-        <p className="max-w-3xl mt-5 text-lg leading-8 text-slate-300">
-
-          Centralize customer relationships, manage leads, monitor sales
-          performance, automate follow-ups, and drive business growth through
-          an enterprise-grade CRM platform built by ReadyTech Solutions.
-
-        </p>
-
-        <div className="flex flex-wrap gap-3 mt-6">
-
-          <span className="px-4 py-2 text-sm text-white rounded-full bg-white/10 backdrop-blur">
-            Lead Management
-          </span>
-
-          <span className="px-4 py-2 text-sm text-white rounded-full bg-white/10 backdrop-blur">
-            Sales Pipeline
-          </span>
-
-          <span className="px-4 py-2 text-sm text-white rounded-full bg-white/10 backdrop-blur">
-            AI Insights
-          </span>
-
-          <span className="px-4 py-2 text-sm text-white rounded-full bg-white/10 backdrop-blur">
-            Customer Analytics
-          </span>
-
-        </div>
-
+      {/* Animated feature cards */}
+      <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[
+          { label: "Lead Management", icon: Users },
+          { label: "Sales Pipeline", icon: Target },
+          { label: "AI Insights", icon: Activity },
+          { label: "Customer Analytics", icon: BarChart3 },
+        ].map((feature, index) => {
+          const Icon = feature.icon;
+          return (
+            <motion.div
+              key={feature.label}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: shouldReduceMotion ? 0 : 0.25 + index * 0.09 }}
+              whileHover={shouldReduceMotion ? {} : { y: -5, scale: 1.025 }}
+              className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.055] p-3 text-xs font-semibold text-slate-200 shadow-lg backdrop-blur-xl transition-colors hover:border-cyan-300/40 hover:bg-cyan-300/[0.08] sm:text-sm"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-300 transition-colors group-hover:bg-cyan-300/20">
+                <Icon size={19} />
+              </span>
+              <span>{feature.label}</span>
+            </motion.div>
+          );
+        })}
       </div>
+    </div>
 
-      {/* Right */}
+    {/* Actions and platform identity */}
+    <div className="flex flex-col gap-6">
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: shouldReduceMotion ? 0 : 0.3 }}
+        className="rounded-3xl border border-cyan-200/15 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-2xl sm:p-6"
+      >
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+              Workspace Control
+            </p>
+            <p className="mt-1 text-lg font-bold text-white">CRM Command Center</p>
+          </div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-300">
+            <Activity size={23} />
+          </div>
+        </div>
 
-      <div className="flex flex-col gap-4 lg:items-end">
-
-        <div className="flex flex-wrap gap-3">
-
+        <div className="flex flex-col gap-3">
           <button
             onClick={handleRefresh}
             disabled={loading}
-            className="flex items-center gap-2 px-6 py-3 font-semibold transition bg-white shadow-xl rounded-2xl text-slate-900 hover:scale-105"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-5 py-3.5 font-semibold text-white transition duration-300 hover:border-cyan-300/50 hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <RefreshCw
-              size={18}
-              className={loading ? "animate-spin" : ""}
-            />
+            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
             Refresh Dashboard
           </button>
 
@@ -214,63 +247,45 @@ useEffect(() => {
               setActiveTab("leads");
               setOpenLeadForm(true);
             }}
-            className="flex items-center gap-2 px-6 py-3 font-semibold text-white transition shadow-xl rounded-2xl bg-emerald-500 hover:bg-emerald-600 hover:scale-105"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 px-5 py-3.5 font-bold text-white shadow-lg shadow-blue-950/40 transition duration-300 hover:-translate-y-0.5 hover:shadow-cyan-500/20"
           >
-            <Plus size={18} />
+            <Plus size={19} />
             Create Lead
+            <ArrowUpRight size={17} />
           </button>
-
         </div>
+      </motion.div>
 
-        {/* Enterprise KPI */}
-
-        <div className="grid grid-cols-3 gap-4 mt-3">
-
-          <div className="p-4 text-center border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-
-            <p className="text-xs tracking-wide uppercase text-slate-300">
-              CRM
-            </p>
-
-            <h3 className="mt-2 text-2xl font-bold text-white">
-              Enterprise
-            </h3>
-
-          </div>
-
-          <div className="p-4 text-center border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-
-            <p className="text-xs tracking-wide uppercase text-slate-300">
-              Platform
-            </p>
-
-            <h3 className="mt-2 text-2xl font-bold text-white">
-              MERN
-            </h3>
-
-          </div>
-
-          <div className="p-4 text-center border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-
-            <p className="text-xs tracking-wide uppercase text-slate-300">
-              Company
-            </p>
-
-            <h3 className="mt-2 text-xl font-bold text-white">
-              ReadyTech
-            </h3>
-
-          </div>
-
-        </div>
-
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: "CRM", value: "Enterprise", icon: Briefcase },
+          { label: "Platform", value: "MERN", icon: Activity },
+          { label: "Company", value: "ReadyTech", icon: Building2 },
+        ].map((item, index) => {
+          const Icon = item.icon;
+          return (
+            <motion.div
+              key={item.label}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: shouldReduceMotion ? 0 : 0.4 + index * 0.1 }}
+              className="min-w-0 rounded-2xl border border-white/10 bg-slate-900/50 p-3 text-center backdrop-blur-xl sm:p-4"
+            >
+              <Icon size={18} className="mx-auto mb-2 text-cyan-300" />
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-xs">
+                {item.label}
+              </p>
+              <p className="mt-1 truncate text-xs font-bold text-white sm:text-sm">
+                {item.value}
+              </p>
+            </motion.div>
+          );
+        })}
       </div>
-
     </div>
-
   </div>
+</motion.section>
 
-</motion.div>
 
    {/* ================= ENTERPRISE KPI CARDS ================= */}
 

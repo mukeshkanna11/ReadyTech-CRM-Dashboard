@@ -1,0 +1,790 @@
+import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  Truck,
+  Plus,
+  Trash2,
+  Edit,
+  Search,
+  RefreshCcw,
+  Package,
+  CheckCircle,
+  AlertCircle,
+  Phone,
+} from "lucide-react";
+import API from "../../services/api";
+import toast from "react-hot-toast";
+
+export default function Vendors() {
+  const shouldReduceMotion = useReducedMotion();
+  const [vendors, setVendors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
+  const [search, setSearch] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  /* ================= FETCH ================= */
+  const fetchVendors = async () => {
+    try {
+      setLoading(true);
+      const res = await API.get("/vendors");
+      setVendors(res.data || []);
+    } catch (err) {
+      toast.error("Failed to fetch vendors");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVendors();
+  }, []);
+
+  /* ================= FORM HELPERS ================= */
+  const resetForm = () => {
+    setEditingId(null);
+    setName("");
+    setContact("");
+  };
+
+  const openEdit = (v) => {
+    setEditingId(v._id);
+    setName(v.name || "");
+    setContact(v.phone || "");
+  };
+
+  /* ================= ADD / UPDATE ================= */
+  const addVendor = async () => {
+    if (!name.trim()) return toast.error("Vendor name required");
+
+    // Vendor model fields: name, email, phone, address
+    const payload = {
+      name: name.trim(),
+      phone: contact.trim(),
+    };
+
+    try {
+      setSaving(true);
+
+      if (editingId) {
+        await API.put(`/vendors/${editingId}`, payload);
+        toast.success("Vendor updated");
+      } else {
+        await API.post("/vendors", payload);
+        toast.success("Vendor added");
+      }
+
+      resetForm();
+      fetchVendors();
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message ||
+          (editingId ? "Failed to update vendor" : "Failed to add vendor")
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* ================= DELETE ================= */
+  const deleteVendor = async (id) => {
+    if (!confirm("Delete this vendor?")) return;
+    try {
+      await API.delete(`/vendors/${id}`);
+      toast.success("Vendor removed");
+      if (editingId === id) resetForm();
+      fetchVendors();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Delete failed");
+    }
+  };
+
+  /* ================= DATA ================= */
+  const filtered = useMemo(
+    () =>
+      vendors.filter((v) =>
+        (v.name || "").toLowerCase().includes(search.toLowerCase())
+      ),
+    [vendors, search]
+  );
+
+  const total = vendors.length;
+  const active = vendors.filter((v) => v.phone).length;
+  const incomplete = total - active;
+
+  /* ================= UI ================= */
+  return (
+    <div className="space-y-4">
+
+      {/* ================= SUPPLIER NETWORK COMMAND CENTER ================= */}
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.65, ease: "easeOut" }}
+        className="relative isolate overflow-hidden rounded-[28px] border border-slate-800 bg-[#071426] p-6 text-white shadow-2xl sm:p-8 lg:p-9"
+      >
+        <div className="pointer-events-none absolute inset-0 opacity-[0.16]"
+          style={{ backgroundImage: "linear-gradient(rgba(148,163,184,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.22) 1px, transparent 1px)", backgroundSize: "34px 34px" }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-cyan-400/20 blur-[100px]"
+          animate={shouldReduceMotion ? {} : { scale: [1, 1.18, 1], opacity: [0.45, 0.8, 0.45] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-indigo-500/20 blur-[100px]"
+          animate={shouldReduceMotion ? {} : { x: [0, 35, 0], opacity: [0.3, 0.65, 0.3] }}
+          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+        />
+
+        <div className="relative z-10 grid items-center gap-9 xl:grid-cols-[1.2fr_.8fr]">
+          <div>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.22em] text-cyan-200">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              Procurement intelligence · Live workspace
+            </div>
+
+            <h1 className="max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-[48px]">
+              Your supplier network,
+              <span className="block bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
+                under one command.
+              </span>
+            </h1>
+
+            <p className="mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
+              Build stronger supplier relationships, organize vendor records and keep your procurement operations connected from one intelligent workspace.
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button
+                onClick={resetForm}
+                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition duration-300 hover:-translate-y-1 hover:shadow-cyan-400/40"
+              >
+                <Plus size={17} />
+                Add New Vendor
+                <span className="transition-transform group-hover:translate-x-1">→</span>
+              </button>
+              <button
+                onClick={fetchVendors}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:border-cyan-300/40 hover:bg-white/[0.13] disabled:opacity-50"
+              >
+                <RefreshCcw size={16} className={loading ? "animate-spin" : ""} />
+                Refresh Network
+              </button>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              {[
+                ["REGISTERED", total],
+                ["ACTIVE PARTNERS", active],
+                ["NEEDS ATTENTION", incomplete],
+              ].map(([label, value], index) => (
+                <div key={label} className="min-w-[130px] rounded-xl border border-white/10 bg-white/[0.055] px-4 py-3 backdrop-blur-sm">
+                  <p className="text-[9px] font-bold tracking-[.18em] text-slate-400">{label}</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-[430px]">
+            <div className="absolute inset-8 rounded-full bg-cyan-400/10 blur-3xl" />
+            <div className="relative overflow-hidden rounded-[26px] border border-cyan-200/15 bg-slate-900/70 p-5 shadow-2xl backdrop-blur-xl">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.2em] text-cyan-300">Network topology</p>
+                  <p className="mt-1 text-sm font-semibold text-white">Supplier connections</p>
+                </div>
+                <span className="rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">ONLINE</span>
+              </div>
+
+              <svg viewBox="0 0 360 245" className="mt-4 w-full" fill="none" role="img" aria-label="Illustration of a central procurement hub connected to supplier nodes">
+                <defs>
+                  <linearGradient id="vendorLine" x1="50" y1="30" x2="310" y2="220" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#22D3EE" />
+                    <stop offset="1" stopColor="#818CF8" />
+                  </linearGradient>
+                  <radialGradient id="vendorHub">
+                    <stop stopColor="#164E63" />
+                    <stop offset="1" stopColor="#0F172A" />
+                  </radialGradient>
+                </defs>
+                <circle cx="180" cy="119" r="86" stroke="#38BDF8" strokeOpacity=".12" strokeDasharray="4 7" />
+                <circle cx="180" cy="119" r="62" stroke="#818CF8" strokeOpacity=".2" />
+                {[[180,119,55,36],[180,119,305,36],[180,119,55,205],[180,119,305,205],[180,119,180,20]].map((line, i) => (
+                  <g key={i}>
+                    <path d={`M${line[0]} ${line[1]} L${line[2]} ${line[3]}`} stroke="url(#vendorLine)" strokeWidth="1.5" strokeOpacity=".65" strokeDasharray="5 5" />
+                    <circle cx={line[2]} cy={line[3]} r="4" fill="#67E8F9" />
+                  </g>
+                ))}
+                <circle cx="180" cy="119" r="42" fill="url(#vendorHub)" stroke="#67E8F9" strokeOpacity=".75" strokeWidth="1.5" />
+                <circle cx="180" cy="119" r="34" stroke="#67E8F9" strokeOpacity=".2" />
+                <path d="M164 126V111L180 101L196 111V126H164Z" stroke="#A5F3FC" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M173 126V116H187V126" stroke="#A5F3FC" strokeWidth="2" />
+                <path d="M170 112H174M180 112H184M190 112H194" stroke="#A5F3FC" strokeWidth="2" strokeLinecap="round" />
+                {[[55,36],[305,36],[55,205],[305,205],[180,20]].map((pt, i) => (
+                  <g key={i}>
+                    <circle cx={pt[0]} cy={pt[1]} r="17" fill="#0F2740" stroke="#38BDF8" strokeOpacity=".55" />
+                    <circle cx={pt[0]} cy={pt[1]} r="5" fill={i === 1 ? "#34D399" : "#67E8F9"} />
+                  </g>
+                ))}
+                <text x="180" y="177" textAnchor="middle" fill="#BAE6FD" fontSize="9" fontWeight="700" letterSpacing="2">PROCUREMENT HUB</text>
+              </svg>
+
+              <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4">
+                <div><p className="text-[9px] text-slate-500">PARTNERS</p><p className="mt-1 text-lg font-black text-white">{total}</p></div>
+                <div><p className="text-[9px] text-slate-500">AVAILABLE</p><p className="mt-1 text-lg font-black text-emerald-300">{active}</p></div>
+                <div><p className="text-[9px] text-slate-500">PENDING</p><p className="mt-1 text-lg font-black text-amber-300">{incomplete}</p></div>
+              </div>
+            </div>
+            <motion.div
+              className="absolute -right-3 top-20 hidden rounded-xl border border-cyan-300/20 bg-[#10243A] px-3 py-2 shadow-xl sm:block"
+              animate={shouldReduceMotion ? {} : { y: [0, -8, 0] }}
+              transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <p className="text-[9px] font-bold tracking-widest text-cyan-300">NETWORK STATUS</p>
+              <p className="mt-1 text-xs font-bold text-white">Connected <span className="text-emerald-400">●</span></p>
+            </motion.div>
+          </div>
+        </div>
+      </motion.section>
+
+
+      {/* ================= ANIMATED PROCUREMENT METRICS ================= */}
+      <motion.div
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: {},
+          show: { transition: { staggerChildren: shouldReduceMotion ? 0 : 0.1 } }
+        }}
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <PremiumStat title="Total Vendors" value={total} subtitle="Registered suppliers" icon={Truck} color="from-indigo-500 to-violet-600" iconBg="bg-indigo-100 text-indigo-600" trend="+12%" />
+        <PremiumStat title="Active Vendors" value={active} subtitle="Currently available" icon={CheckCircle} color="from-emerald-500 to-teal-500" iconBg="bg-emerald-100 text-emerald-600" trend="+8%" />
+        <PremiumStat title="Pending Setup" value={incomplete} subtitle="Incomplete profiles" icon={AlertCircle} color="from-amber-400 to-orange-500" iconBg="bg-amber-100 text-amber-600" trend="-2%" />
+        <PremiumStat title="Products Supplied" value={vendors.reduce((sum, v) => sum + (v.productsCount || 0), 0)} subtitle="Across all vendors" icon={Package} color="from-cyan-500 to-sky-600" iconBg="bg-cyan-100 text-cyan-600" trend="+15%" />
+      </motion.div>
+
+      {/* ================= PREMIUM ACTION BAR ================= */}
+<div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900">
+
+  <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+
+    {/* Left */}
+    <div className="grid flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+      {/* Vendor Name */}
+      <div>
+        <label className="block mb-1 text-xs font-semibold text-slate-500">
+          Vendor Name
+        </label>
+
+        <div className="relative">
+          <Truck
+            size={16}
+            className="absolute left-3 top-3 text-slate-400"
+          />
+
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="ABC Suppliers"
+            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800"
+          />
+        </div>
+      </div>
+
+      {/* Contact */}
+      <div>
+        <label className="block mb-1 text-xs font-semibold text-slate-500">
+          Contact
+        </label>
+
+        <div className="relative">
+          <Phone
+            size={16}
+            className="absolute left-3 top-3 text-slate-400"
+          />
+
+          <input
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            placeholder="+91 9876543210"
+            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800"
+          />
+        </div>
+      </div>
+
+      {/* Category */}
+      <div>
+        <label className="block mb-1 text-xs font-semibold text-slate-500">
+          Category
+        </label>
+
+        <select className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800">
+          <option>All Categories</option>
+          <option>Electronics</option>
+          <option>Furniture</option>
+          <option>Hardware</option>
+          <option>Food</option>
+        </select>
+      </div>
+
+      {/* Status */}
+      <div>
+        <label className="block mb-1 text-xs font-semibold text-slate-500">
+          Status
+        </label>
+
+        <select className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800">
+          <option>All Status</option>
+          <option>Active</option>
+          <option>Pending</option>
+          <option>Blocked</option>
+        </select>
+      </div>
+
+    </div>
+
+    {/* Right */}
+    <div className="flex flex-wrap items-center gap-3">
+
+      {/* Search */}
+      <div className="relative w-72">
+
+        <Search
+          size={16}
+          className="absolute left-3 top-3 text-slate-400"
+        />
+
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search vendors..."
+          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-800"
+        />
+
+      </div>
+
+      {/* Add Button */}
+      {editingId && (
+        <button
+          onClick={resetForm}
+          className="flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+        >
+          Cancel
+        </button>
+      )}
+
+      <button
+        onClick={addVendor}
+        disabled={saving}
+        className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-indigo-300 disabled:opacity-50"
+      >
+        <Plus size={18} />
+        {editingId ? "Update Vendor" : "Add Vendor"}
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+      {/* TABLE */}
+      {/* ================= PREMIUM TABLE ================= */}
+<div className="overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900">
+
+  {loading ? (
+    <Loader />
+  ) : filtered.length === 0 ? (
+    <Empty onAdd={resetForm} />
+  ) : (
+    <div className="overflow-x-auto">
+
+      <table className="w-full text-sm">
+
+        <thead className="bg-slate-50 dark:bg-slate-800">
+          <tr>
+
+            <Th>Vendor</Th>
+            <Th>Category</Th>
+            <Th>Status</Th>
+            <Th>Products</Th>
+            <Th>Created</Th>
+            <Th>Performance</Th>
+            <Th />
+
+          </tr>
+        </thead>
+
+
+        <tbody>
+
+          {filtered.map((v) => {
+
+            const active = Boolean(v.phone);
+
+            const initials = v.name
+              ?.split(" ")
+              .map((x) => x[0])
+              .join("")
+              .slice(0,2)
+              .toUpperCase();
+
+
+            return (
+
+              <tr
+                key={v._id}
+                className="transition border-t hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+              >
+
+
+                {/* Vendor */}
+                <Td>
+
+                  <div className="flex items-center gap-3">
+
+                    <div className="flex items-center justify-center w-10 h-10 text-sm font-bold text-white rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600">
+                      {initials}
+                    </div>
+
+
+                    <div>
+
+                      <p className="font-semibold text-slate-800 dark:text-white">
+                        {v.name}
+                      </p>
+
+                      <p className="text-xs text-slate-400">
+                        {v.phone || "No contact"}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                </Td>
+
+
+
+                {/* Category */}
+                <Td>
+
+                  <span className="px-3 py-1 text-xs font-medium text-indigo-700 bg-indigo-100 rounded-full">
+                    Supplier
+                  </span>
+
+                </Td>
+
+
+
+                {/* Status */}
+                <Td>
+
+                  {active ? (
+
+                    <span className="flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full w-fit bg-emerald-100 text-emerald-700">
+                      <CheckCircle size={12}/>
+                      Active
+                    </span>
+
+                  ) : (
+
+                    <span className="flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full w-fit bg-amber-100 text-amber-700">
+                      <AlertCircle size={12}/>
+                      Pending
+                    </span>
+
+                  )}
+
+                </Td>
+
+
+
+                {/* Products */}
+                <Td>
+
+                  <div className="flex items-center gap-2 font-medium">
+
+                    <div className="p-2 text-blue-600 bg-blue-100 rounded-lg">
+                      <Package size={15}/>
+                    </div>
+
+                    {v.productsCount || 0}
+
+                  </div>
+
+                </Td>
+
+
+
+                {/* Created */}
+                <Td>
+
+                  <span className="text-slate-500">
+                    {new Date(v.createdAt).toLocaleDateString()}
+                  </span>
+
+                </Td>
+
+
+
+                {/* Performance */}
+                <Td>
+
+                  <div className="w-28">
+
+                    <div className="flex justify-between mb-1 text-xs">
+
+                      <span className="text-slate-500">
+                        Delivery
+                      </span>
+
+                      <span className="font-semibold">
+                        95%
+                      </span>
+
+                    </div>
+
+
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+
+                      <div
+                        className="h-full rounded-full bg-emerald-500"
+                        style={{
+                          width:"95%"
+                        }}
+                      />
+
+                    </div>
+
+                  </div>
+
+                </Td>
+
+
+
+                {/* Actions */}
+                <Td>
+
+                  <div className="flex justify-end gap-2">
+
+                    <IconBtn
+                      icon={Edit}
+                      onClick={() => openEdit(v)}
+                    />
+
+
+                    <IconBtn
+                      icon={Trash2}
+                      danger
+                      onClick={() => deleteVendor(v._id)}
+                    />
+
+                  </div>
+
+                </Td>
+
+
+              </tr>
+
+            );
+
+          })}
+
+        </tbody>
+
+      </table>
+
+    </div>
+  )}
+
+</div>
+    </div>
+  );
+}
+
+/* ================= UI COMPONENTS ================= */
+
+function MiniStat({ label, value, icon: Icon, color }) {
+  const colors = {
+    indigo: "text-indigo-600 bg-indigo-100",
+    emerald: "text-emerald-600 bg-emerald-100",
+    amber: "text-amber-600 bg-amber-100",
+  };
+  return (
+    <div className="flex items-center gap-2 p-2 bg-white border rounded-lg dark:bg-slate-900 dark:border-slate-800">
+      <div className={`p-1.5 rounded ${colors[color]}`}>
+        <Icon size={14} />
+      </div>
+      <div>
+        <div className="text-[11px] text-slate-500">{label}</div>
+        <div className="font-semibold">{value}</div>
+      </div>
+    </motion.div>
+  );
+}
+
+function Badge({ text, color }) {
+  const map = {
+    emerald: "bg-emerald-100 text-emerald-700",
+    amber: "bg-amber-100 text-amber-700",
+    red: "bg-red-100 text-red-700",
+    blue: "bg-blue-100 text-blue-700",
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${map[color]}`}
+    >
+      {text}
+    </span>
+  );
+}
+
+function IconBtn({ icon: Icon, danger, ...props }) {
+  return (
+    <button
+      {...props}
+      className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 ${
+        danger
+          ? "text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30"
+          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      }`}
+    >
+      <Icon size={16} />
+    </button>
+  );
+}
+
+function Th({ children }) {
+  return (
+    <th className="px-3 py-2 font-semibold text-left text-slate-600 dark:text-slate-300">
+      {children}
+    </th>
+  );
+}
+
+function Td({ children }) {
+  return (
+    <td className="px-5 py-4">
+      {children}
+    </td>
+  );
+}
+
+
+function Loader() {
+  return (
+    <div className="p-6 space-y-4">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div
+          key={i}
+          className="h-16 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
+        />
+      ))}
+    </div>
+  );
+}
+function Empty({ onAdd }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-16">
+
+      <div className="p-5 mb-5 bg-indigo-100 rounded-full dark:bg-indigo-900/30">
+        <Truck className="w-10 h-10 text-indigo-600" />
+      </div>
+
+      <h3 className="text-lg font-semibold text-slate-800 dark:text-white">
+        No Vendors Found
+      </h3>
+
+      <p className="mt-2 text-sm text-slate-500">
+        Start by adding your first supplier or procurement partner.
+      </p>
+
+      <button
+        onClick={onAdd}
+        className="mt-6 rounded-xl bg-indigo-600 px-5 py-2.5 text-white transition hover:bg-indigo-700"
+      >
+        + Add Vendor
+      </button>
+
+    </div>
+  );
+}
+function PremiumStat({
+  title,
+  value,
+  subtitle,
+  icon: Icon,
+  color,
+  iconBg,
+  trend,
+}) {
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 22 },
+        show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
+      }}
+      whileHover={{ y: -6, scale: 1.015 }}
+      className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
+    >
+
+      {/* Top Gradient */}
+      <div
+        className={`absolute left-0 top-0 h-1 w-full bg-gradient-to-r ${color}`}
+      />
+
+      <div className="flex items-start justify-between">
+
+        <div>
+          <p className="text-sm font-medium text-slate-500">
+            {title}
+          </p>
+
+          <h2 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+            {value}
+          </h2>
+
+          <p className="mt-1 text-xs text-slate-500">
+            {subtitle}
+          </p>
+        </div>
+
+
+        <div
+          className={`rounded-2xl p-4 ${iconBg}`}
+        >
+          <Icon size={24} />
+        </div>
+
+      </div>
+
+
+      <div className="flex items-center justify-between mt-5">
+
+        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">
+          {trend}
+        </span>
+
+        <span className="text-xs text-slate-400">
+          This Month
+        </span>
+
+      </div>
+
+    </div>
+  );
+}

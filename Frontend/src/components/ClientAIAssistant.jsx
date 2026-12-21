@@ -16,6 +16,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { CLIENT_AI_FEATURES, getClientInsight } from "../services/aiService";
+import "./AIExperience.css";
 
 /* ======================================================
    ICON MAP (feature registry -> lucide component)
@@ -243,22 +244,22 @@ export default function ClientAIAssistant({ client, onClose }) {
 
       {/* Panel */}
       <motion.aside
-        className="fixed inset-y-0 right-0 z-[61] flex flex-col w-full max-w-full sm:max-w-lg bg-slate-50 shadow-2xl"
+        className="ai-assistant-panel fixed inset-y-0 right-0 z-[61] flex flex-col w-full max-w-full sm:max-w-lg bg-slate-50 shadow-2xl"
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "spring", damping: 30, stiffness: 300 }}
       >
         {/* HEADER */}
-        <div className="relative px-6 py-5 overflow-hidden text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600">
+        <div className="ai-assistant-header relative px-6 py-5 overflow-hidden text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600">
           <Sparkles className="absolute opacity-20 -right-2 -top-2" size={90} />
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="grid p-2.5 rounded-2xl bg-white/15 place-items-center">
+              <div className="ai-assistant-header-mark grid p-2.5 rounded-2xl bg-white/15 place-items-center">
                 <Bot size={22} />
               </div>
               <div>
-                <h2 className="text-lg font-bold leading-tight">AI Assistant</h2>
+                <h2 className="text-lg font-bold leading-tight">Client intelligence</h2>
                 <p className="text-xs text-white/80">Insights for {clientName}</p>
               </div>
             </div>
@@ -273,7 +274,7 @@ export default function ClientAIAssistant({ client, onClose }) {
         </div>
 
         {/* FEATURE TABS */}
-        <div className="px-4 py-3 bg-white border-b border-slate-200">
+        <div className="ai-assistant-tabs px-4 py-3 bg-white border-b border-slate-200">
           <div className="flex gap-2 overflow-x-auto no-scrollbar">
             {CLIENT_AI_FEATURES.map((f) => {
               const Icon = ICONS[f.icon] || Sparkles;
@@ -323,7 +324,7 @@ export default function ClientAIAssistant({ client, onClose }) {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25 }}
-              className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200"
+              className="ai-assistant-result p-5 bg-white border shadow-sm rounded-2xl border-slate-200"
             >
               <Markdown text={result.insight} />
             </motion.div>

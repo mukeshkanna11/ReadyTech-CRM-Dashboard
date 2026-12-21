@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import API from "../../services/api";
 import { toast } from "react-hot-toast";
 import {
@@ -284,7 +285,7 @@ export default function SalesOrders() {
   }, [orders, search, statusFilter]);
 
   /* ================= KPI DATA ================= */
-  const revenue = orders.reduce(
+  const revenue = filteredOrders.reduce(
     (sum, so) =>
       sum +
       (so.items || []).reduce(
@@ -436,7 +437,7 @@ export default function SalesOrders() {
       </div>
 
       {/* ================= ENTERPRISE KPI SECTION ================= */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-4">
 
         <PremiumStat
           title="Total Orders"
@@ -444,7 +445,6 @@ export default function SalesOrders() {
           subtitle="All Sales Orders"
           icon={FileText}
           color="indigo"
-          trend="+12.5%"
         />
 
         <PremiumStat
@@ -453,7 +453,6 @@ export default function SalesOrders() {
           subtitle="Ready for Processing"
           icon={CheckCircle}
           color="emerald"
-          trend="+8.4%"
         />
 
         <PremiumStat
@@ -462,7 +461,6 @@ export default function SalesOrders() {
           subtitle="Awaiting Review"
           icon={Clock}
           color="amber"
-          trend="-3.2%"
         />
 
         <PremiumStat
@@ -471,7 +469,6 @@ export default function SalesOrders() {
           subtitle="Completed Orders"
           icon={Truck}
           color="green"
-          trend="+18.7%"
         />
 
         <PremiumStat
@@ -480,7 +477,6 @@ export default function SalesOrders() {
           subtitle="In Progress"
           icon={Package}
           color="orange"
-          trend="+2.1%"
         />
 
         <PremiumStat
@@ -489,7 +485,6 @@ export default function SalesOrders() {
           subtitle="Sales Revenue"
           icon={IndianRupee}
           color="violet"
-          trend="+15.8%"
         />
 
         <PremiumStat
@@ -498,7 +493,6 @@ export default function SalesOrders() {
           subtitle="Avg Order Value"
           icon={TrendingUp}
           color="cyan"
-          trend="+6.4%"
         />
 
         <PremiumStat
@@ -507,7 +501,6 @@ export default function SalesOrders() {
           subtitle="Active Customers"
           icon={Users}
           color="blue"
-          trend="+11.2%"
         />
 
       </div>
@@ -1252,81 +1245,113 @@ export default function SalesOrders() {
 
 /* ================= PREMIUM UI PARTS ================= */
 
+function AnimatedMetric({ value, reduceMotion }) {
+  const raw = String(value);
+  const match = raw.match(/^([^0-9-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/);
+  const target = typeof value === "number"
+    ? value
+    : match
+      ? Number(match[2].replace(/,/g, ""))
+      : null;
+  const prefix = typeof value === "number" ? "" : (match?.[1] || "");
+  const suffix = typeof value === "number" ? "" : (match?.[3] || "");
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    if (target === null) return;
+
+    if (reduceMotion) {
+      setCurrent(target);
+      return;
+    }
+
+    let frame;
+    const startTime = performance.now();
+    const duration = 850;
+
+    const animate = (now) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      setCurrent(target * eased);
+
+      if (progress < 1) {
+        frame = requestAnimationFrame(animate);
+      }
+    };
+
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [target, reduceMotion]);
+
+  if (target === null) return value;
+
+  const formatted = Number.isInteger(target)
+    ? Math.round(current).toLocaleString("en-IN")
+    : current.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+  return <>{prefix}{formatted}{suffix}</>;
+}
+
 function PremiumStat({
   title,
   value,
-  subtitle = "Compared to last month",
-  trend = "+12.4%",
-  positive = true,
+  subtitle,
   icon: Icon,
   color = "slate",
 }) {
+  const shouldReduceMotion = useReducedMotion();
 
   const styles = {
     slate: "from-slate-500 to-slate-700",
     indigo: "from-indigo-500 to-violet-600",
     emerald: "from-emerald-500 to-green-600",
+    green: "from-green-500 to-emerald-600",
     amber: "from-amber-500 to-orange-500",
+    orange: "from-orange-500 to-amber-600",
     violet: "from-violet-500 to-fuchsia-600",
     blue: "from-blue-500 to-cyan-600",
+    cyan: "from-cyan-500 to-sky-600",
     red: "from-red-500 to-rose-600",
   };
 
   return (
+    <motion.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={shouldReduceMotion ? undefined : { y: -5, scale: 1.01 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_28px_-20px_rgba(30,41,59,.35)] transition-shadow hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${styles[color] || styles.slate}`} />
+      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-indigo-400/10 blur-2xl transition-all duration-500 group-hover:scale-150" />
 
-    <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-lg group rounded-3xl border-slate-200 hover:-translate-y-2 hover:shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-
-      <div className="absolute w-32 h-32 rounded-full -right-8 -top-8 bg-gradient-to-br from-white/30 to-transparent opacity-20 blur-2xl" />
-
-      <div className="relative flex items-start justify-between">
-
-        <div>
-
-          <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
             {title}
           </p>
-
-          <h2 className="mt-3 text-4xl font-bold text-slate-900 dark:text-white">
-            {value}
+          <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-900 tabular-nums sm:text-3xl dark:text-white">
+            <AnimatedMetric value={value} reduceMotion={shouldReduceMotion} />
           </h2>
-
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             {subtitle}
           </p>
-
         </div>
 
-        <div
-          className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-r ${styles[color]} text-white shadow-lg transition duration-300 group-hover:scale-110 group-hover:rotate-6`}
-        >
-          <Icon size={30} />
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${styles[color] || styles.slate} text-white shadow-lg transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110`}>
+          <Icon size={21} />
         </div>
-
       </div>
 
-      <div className="flex items-center justify-between pt-4 mt-6 border-t border-slate-100 dark:border-slate-800">
-
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${positive
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-red-100 text-red-700"
-            }`}
-        >
-          {trend}
+      <div className="relative mt-5 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          Current order snapshot
         </span>
-
-        <span className="text-xs text-slate-400">
-          Updated 2 min ago
-        </span>
-
       </div>
-
-    </div>
-
+    </motion.div>
   );
-
 }
-
 
 function Th({ children }) {
 

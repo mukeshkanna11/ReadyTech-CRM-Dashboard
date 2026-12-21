@@ -57,7 +57,10 @@ import {
 /* ==================================================== */
 const API_BASE = "https://crmreadytechsolutions.in/api";
 
-const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Closed"];
+const LEAD_STATUSES = [
+  "New", "Contacted", "Qualified", "Proposal",
+  "Negotiation", "Won", "Lost", "Closed",
+];
 const STATUS_COLORS = { New: "#3b82f6", Contacted: "#f59e0b", Qualified: "#22c55e", Closed: "#64748b" };
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;

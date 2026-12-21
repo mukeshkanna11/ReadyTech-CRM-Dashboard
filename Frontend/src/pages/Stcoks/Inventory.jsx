@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Package,
   Warehouse,
@@ -196,6 +197,10 @@ export default function Inventory() {
   const totalAvailable = stocks.reduce((sum, s) => sum + availableOf(s), 0);
   const lowStockCount = productTotals.filter((t) => t.available > 0 && t.available <= t.limit).length;
   const outOfStockCount = productTotals.filter((t) => t.available <= 0).length;
+  const healthyStockCount = productTotals.filter((t) => t.available > t.limit).length;
+  const stockHealth = totalProducts
+    ? Math.round((healthyStockCount / totalProducts) * 100)
+    : 0;
 
   const warehouseCount = useMemo(
     () => new Set(stocks.filter(hasWarehouse).map((s) => s.warehouse._id)).size,
@@ -233,168 +238,151 @@ export default function Inventory() {
 
   return (
     <div className="space-y-6">
-      {/* ================= PREMIUM INVENTORY HERO ================= */}
-<div className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900 p-8 text-white shadow-2xl">
+      {/* ================= INVENTORY INTELLIGENCE HERO ================= */}
+      <motion.section
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="relative isolate overflow-hidden rounded-[30px] border border-slate-800 bg-[#071426] p-6 text-white shadow-[0_24px_70px_-28px_rgba(15,23,42,0.75)] sm:p-8 xl:p-10"
+      >
+        <div className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.08)_1px,transparent_1px)] [background-size:34px_34px]" />
+        <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-emerald-400/15 blur-[100px]" />
+        <div className="pointer-events-none absolute -bottom-36 left-1/3 h-80 w-80 rounded-full bg-cyan-500/10 blur-[100px]" />
 
-  {/* Background Effects */}
-  <div className="absolute rounded-full -top-20 -right-20 h-72 w-72 bg-indigo-500/20 blur-3xl"></div>
-  <div className="absolute rounded-full -bottom-24 -left-24 h-72 w-72 bg-cyan-500/10 blur-3xl"></div>
+        <div className="relative grid gap-9 xl:grid-cols-[1.15fr_0.85fr] xl:items-center">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3.5 py-2 text-xs font-semibold tracking-wide text-emerald-200">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              <Warehouse size={14} />
+              ERP / INVENTORY INTELLIGENCE
+            </div>
 
-  <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+            <p className="mt-7 text-xs font-bold uppercase tracking-[0.28em] text-cyan-300">
+              Stock visibility · Warehouse control · Fulfilment
+            </p>
+            <h1 className="mt-3 text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl xl:text-[3.6rem]">
+              Inventory
+              <span className="block bg-gradient-to-r from-emerald-300 via-cyan-300 to-sky-400 bg-clip-text text-transparent">
+                Intelligence Center
+              </span>
+            </h1>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
+              One command view for product availability, warehouse distribution,
+              stock movement and replenishment priorities across your business.
+            </p>
 
-    {/* Left */}
-    <div className="max-w-3xl">
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                onClick={fetchInventory}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/30 transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-300 disabled:cursor-wait disabled:opacity-70"
+              >
+                <RefreshCcw size={16} className={loading ? "animate-spin" : ""} />
+                {loading ? "Refreshing..." : "Refresh inventory"}
+              </button>
+              <button
+                onClick={() => downloadReport("csv")}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/[0.13]"
+              >
+                Export CSV
+              </button>
+              <button
+                onClick={() => downloadReport("pdf")}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/[0.13]"
+              >
+                Export PDF
+              </button>
+            </div>
+          </div>
 
-      <div className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border rounded-full border-white/10 bg-white/10 backdrop-blur-xl">
-        <Warehouse size={15} />
-        ERP Inventory Module
-      </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-5 backdrop-blur-xl transition duration-300 hover:border-cyan-300/30 hover:bg-white/[0.1]">
+              <div className="flex items-center justify-between text-slate-300">
+                <span className="text-xs font-semibold uppercase tracking-wider">Products</span>
+                <Package size={18} className="text-cyan-300" />
+              </div>
+              <p className="mt-4 text-3xl font-black tabular-nums sm:text-4xl">{totalProducts.toLocaleString()}</p>
+              <p className="mt-1 text-xs text-slate-400">Unique catalog items</p>
+            </div>
 
-      <h1 className="mt-5 text-4xl font-bold tracking-tight">
-        Inventory Management
-      </h1>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-5 backdrop-blur-xl transition duration-300 hover:border-cyan-300/30 hover:bg-white/[0.1]">
+              <div className="flex items-center justify-between text-slate-300">
+                <span className="text-xs font-semibold uppercase tracking-wider">Warehouses</span>
+                <Warehouse size={18} className="text-cyan-300" />
+              </div>
+              <p className="mt-4 text-3xl font-black tabular-nums sm:text-4xl">{warehouseCount.toLocaleString()}</p>
+              <p className="mt-1 text-xs text-slate-400">Active stock locations</p>
+            </div>
 
-      <p className="max-w-2xl mt-4 leading-7 text-slate-300">
-        Monitor inventory across warehouses with real-time visibility,
-        intelligent stock tracking, automated alerts and enterprise-grade
-        inventory management for your business.
-      </p>
+            <div className="rounded-2xl border border-amber-300/15 bg-amber-300/[0.07] p-5 backdrop-blur-xl transition duration-300 hover:border-amber-300/30">
+              <div className="flex items-center justify-between text-amber-100">
+                <span className="text-xs font-semibold uppercase tracking-wider">Low stock</span>
+                <AlertTriangle size={18} className="text-amber-300" />
+              </div>
+              <p className="mt-4 text-3xl font-black tabular-nums text-amber-200 sm:text-4xl">{lowStockCount.toLocaleString()}</p>
+              <p className="mt-1 text-xs text-amber-100/60">Products to replenish</p>
+            </div>
 
-      <div className="flex flex-wrap gap-3 mt-8">
+            <div className="rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.07] p-5 backdrop-blur-xl transition duration-300 hover:border-emerald-300/30">
+              <div className="flex items-center justify-between text-emerald-100">
+                <span className="text-xs font-semibold uppercase tracking-wider">Stock value</span>
+                <Boxes size={18} className="text-emerald-300" />
+              </div>
+              <p className="mt-4 break-words text-2xl font-black tabular-nums text-emerald-200 sm:text-3xl">
+                ₹{inventoryValue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+              </p>
+              <p className="mt-1 text-xs text-emerald-100/60">Based on on-hand quantity</p>
+            </div>
 
-        <button
-          onClick={fetchInventory}
-          className="px-6 py-3 font-semibold transition bg-white rounded-xl text-slate-900 hover:scale-105"
-        >
-          Refresh Inventory
-        </button>
+            <div className="col-span-2 rounded-2xl border border-white/10 bg-slate-950/50 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Healthy stock coverage</p>
+                  <p className="mt-1 text-sm text-slate-300">
+                    {healthyStockCount} of {totalProducts} products above their low-stock limit
+                  </p>
+                </div>
+                <p className="text-3xl font-black tabular-nums text-emerald-300">{stockHealth}%</p>
+              </div>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${stockHealth}%` }}
+                  transition={{ duration: 0.9, ease: "easeOut" }}
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.section>
 
-        <button
-          onClick={() => downloadReport("csv")}
-          className="px-6 py-3 font-semibold transition border rounded-xl border-white/20 bg-white/10 backdrop-blur hover:bg-white/20"
-        >
-          Export CSV
-        </button>
+      {/* ================= LIVE INVENTORY KPI DASHBOARD ================= */}
+      <section>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-600">Inventory analytics</p>
+            <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">Stock performance</h2>
+            <p className="mt-1 text-sm text-slate-500">Live quantities and replenishment signals from your inventory records.</p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Data-driven metrics
+          </span>
+        </div>
 
-        <button
-          onClick={() => downloadReport("pdf")}
-          className="px-6 py-3 font-semibold transition border rounded-xl border-white/20 bg-white/10 backdrop-blur hover:bg-white/20"
-        >
-          Export PDF
-        </button>
-
-      </div>
-
-    </div>
-
-    {/* Right Stats */}
-    <div className="grid grid-cols-2 gap-4 lg:w-[420px]">
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur-xl">
-        <p className="text-sm text-slate-300">
-          Products
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold">
-          {totalProducts}
-        </h2>
-      </div>
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur-xl">
-        <p className="text-sm text-slate-300">
-          Warehouses
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold">
-          {warehouseCount}
-        </h2>
-      </div>
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur-xl">
-        <p className="text-sm text-slate-300">
-          Low Stock
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold text-amber-300">
-          {lowStockCount}
-        </h2>
-      </div>
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur-xl">
-        <p className="text-sm text-slate-300">
-          Inventory Value
-        </p>
-
-        <h2 className="mt-2 text-2xl font-bold text-emerald-300">
-          ₹{inventoryValue.toLocaleString()}
-        </h2>
-      </div>
-
-    </div>
-
-  </div>
-
-</div>
-
-      {/* ================= PREMIUM KPI DASHBOARD ================= */}
-
-<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-
-  <StatCard
-    title="Total Products"
-    value={totalProducts}
-    subtitle="Registered Products"
-    icon={Package}
-    color="blue"
-    trend={unassignedCount ? `${unassignedCount} not in a warehouse` : `${stockRecordCount} stock records`}
-  />
-
-  <StatCard
-    title="On Hand"
-    value={totalOnHand.toLocaleString()}
-    subtitle="Physical Units"
-    icon={Boxes}
-    color="blue"
-    trend={`${stockRecordCount} stock records`}
-  />
-
-  <StatCard
-    title="Reserved"
-    value={totalReserved.toLocaleString()}
-    subtitle="Allocated Units"
-    icon={Clock}
-    color="amber"
-    trend="Not available to sell"
-  />
-
-  <StatCard
-    title="Available"
-    value={totalAvailable.toLocaleString()}
-    subtitle="On Hand − Reserved"
-    icon={Boxes}
-    color="emerald"
-    trend={`₹${inventoryValue.toLocaleString()} value`}
-  />
-
-  <StatCard
-    title="Low Stock Alerts"
-    value={lowStockCount}
-    subtitle="Requires Attention"
-    icon={AlertTriangle}
-    color="amber"
-    trend="-3 Items"
-  />
-
-  <StatCard
-    title="Out of Stock"
-    value={outOfStockCount}
-    subtitle="Immediate Reorder"
-    icon={PackageX}
-    color="red"
-    trend="Critical"
-  />
-
-</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <StatCard title="Total Products" value={totalProducts.toLocaleString()} subtitle="Registered products" icon={Package} color="blue" trend={unassignedCount ? `${unassignedCount} without warehouse` : `${stockRecordCount} stock records`} />
+          <StatCard title="On Hand" value={totalOnHand.toLocaleString()} subtitle="Physical units" icon={Boxes} color="blue" trend="Across recorded stock locations" />
+          <StatCard title="Reserved" value={totalReserved.toLocaleString()} subtitle="Allocated units" icon={Clock} color="amber" trend="Excluded from available stock" />
+          <StatCard title="Available" value={totalAvailable.toLocaleString()} subtitle="On hand minus reserved" icon={Package} color="emerald" trend="Units available for fulfilment" />
+          <StatCard title="Low Stock Alerts" value={lowStockCount.toLocaleString()} subtitle="Requires attention" icon={AlertTriangle} color="amber" trend={`${lowStockCount} products need replenishment`} />
+          <StatCard title="Out of Stock" value={outOfStockCount.toLocaleString()} subtitle="Immediate reorder" icon={PackageX} color="red" trend={`${outOfStockCount} products unavailable`} />
+        </div>
+      </section>
 
       {/* ================= PREMIUM INVENTORY TABLE ================= */}
 
@@ -937,115 +925,65 @@ onClick={()=>openAction("move", s)}
 
 /* ================= COMPONENTS ================= */
 
-function StatCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  color = "blue",
-  trend,
-}) {
+function StatCard({ title, value, subtitle, icon: Icon, color = "blue", trend }) {
+  const reduceMotion = useReducedMotion();
+
   const colors = {
     blue: {
-      bg: "from-blue-500 to-indigo-600",
-      light: "bg-blue-50",
-      text: "text-blue-600",
-      badge: "bg-blue-100 text-blue-700",
-      progress: "bg-blue-500",
+      icon: "from-blue-500 to-indigo-600",
+      tint: "bg-blue-50 text-blue-700",
+      glow: "group-hover:shadow-blue-100",
+      line: "from-blue-500 to-cyan-400",
     },
     emerald: {
-      bg: "from-emerald-500 to-green-600",
-      light: "bg-emerald-50",
-      text: "text-emerald-600",
-      badge: "bg-emerald-100 text-emerald-700",
-      progress: "bg-emerald-500",
+      icon: "from-emerald-500 to-teal-600",
+      tint: "bg-emerald-50 text-emerald-700",
+      glow: "group-hover:shadow-emerald-100",
+      line: "from-emerald-500 to-teal-400",
     },
     amber: {
-      bg: "from-amber-500 to-orange-500",
-      light: "bg-amber-50",
-      text: "text-amber-600",
-      badge: "bg-amber-100 text-amber-700",
-      progress: "bg-amber-500",
+      icon: "from-amber-400 to-orange-500",
+      tint: "bg-amber-50 text-amber-700",
+      glow: "group-hover:shadow-amber-100",
+      line: "from-amber-400 to-orange-400",
     },
     red: {
-      bg: "from-red-500 to-rose-600",
-      light: "bg-red-50",
-      text: "text-red-600",
-      badge: "bg-red-100 text-red-700",
-      progress: "bg-red-500",
+      icon: "from-rose-500 to-red-600",
+      tint: "bg-rose-50 text-rose-700",
+      glow: "group-hover:shadow-rose-100",
+      line: "from-rose-500 to-orange-400",
     },
   };
 
-  const c = colors[color];
+  const c = colors[color] || colors.blue;
 
   return (
-    <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-3xl border-slate-200 hover:-translate-y-2 hover:shadow-2xl">
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }}
+      className={`group relative isolate overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl ${c.glow}`}
+    >
+      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-slate-100/80 blur-2xl transition duration-500 group-hover:scale-150" />
+      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${c.line}`} />
 
-      {/* Hover Background */}
-      <div className="absolute inset-0 transition duration-300 opacity-0 bg-gradient-to-br from-slate-50 via-white to-slate-100 group-hover:opacity-100"></div>
-
-      <div className="relative">
-
-        {/* Header */}
-        <div className="flex items-start justify-between">
-
-          <div>
-
-            <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
-              {title}
-            </p>
-
-            <h2 className="mt-3 text-4xl font-bold text-slate-900">
-              {value}
-            </h2>
-
-          </div>
-
-          <div
-            className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${c.bg} text-white shadow-lg transition duration-300 group-hover:scale-110`}
-          >
-            <Icon size={30} />
-          </div>
-
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{title}</p>
+          <p className="mt-3 break-words text-3xl font-black tracking-tight text-slate-900 tabular-nums sm:text-4xl">
+            {value}
+          </p>
         </div>
-
-        {/* Subtitle */}
-        <div className="flex items-center justify-between mt-6">
-
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${c.badge}`}
-          >
-            {subtitle}
-          </span>
-
-          <span className={`text-sm font-semibold ${c.text}`}>
-            {trend}
-          </span>
-
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${c.icon} text-white shadow-lg transition duration-300 group-hover:rotate-3 group-hover:scale-110`}>
+          <Icon size={23} strokeWidth={2.2} />
         </div>
-
-        {/* Progress */}
-        <div className="mt-6">
-
-          <div className="flex justify-between mb-2 text-xs text-slate-500">
-            <span>Inventory Health</span>
-            <span>90%</span>
-          </div>
-
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-
-            <div
-              className={`h-full rounded-full ${c.progress}`}
-              style={{ width: "90%" }}
-            />
-
-          </div>
-
-        </div>
-
       </div>
 
-    </div>
+      <div className="relative mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+        <span className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${c.tint}`}>{subtitle}</span>
+        <span className="text-right text-xs font-medium text-slate-500">{trend}</span>
+      </div>
+    </motion.div>
   );
 }
 

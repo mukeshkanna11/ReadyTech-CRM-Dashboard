@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import API from "../../services/api";
 import toast from "react-hot-toast";
 import {
@@ -26,6 +27,7 @@ import {
 } from "../../utils/productBarcode";
 
 export default function Products() {
+  const shouldReduceMotion = useReducedMotion();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -155,104 +157,137 @@ const inventoryValue = products.reduce(
   return (
     <div className="p-6 space-y-10 bg-gradient-to-br from-slate-50 via-white to-slate-100">
      
-      {/* ================= PREMIUM HERO HEADER ================= */}
-<div className="relative p-8 overflow-hidden text-white shadow-2xl rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900">
+      {/* ================= PREMIUM ANIMATED INVENTORY HERO ================= */}
+      <section className="relative isolate overflow-hidden rounded-[30px] border border-slate-700/70 bg-[#071326] p-6 text-white shadow-2xl shadow-blue-950/20 sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute inset-0 opacity-20"
+          style={{ backgroundImage: "linear-gradient(rgba(96,165,250,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(96,165,250,.22) 1px, transparent 1px)", backgroundSize: "38px 38px" }} />
+        <motion.div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-cyan-500/20 blur-[100px]"
+          animate={shouldReduceMotion ? {} : { x: [0, -35, 0], y: [0, 30, 0] }}
+          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} />
+        <motion.div className="pointer-events-none absolute -bottom-40 left-1/3 h-80 w-80 rounded-full bg-indigo-500/20 blur-[100px]"
+          animate={shouldReduceMotion ? {} : { x: [0, 35, 0] }}
+          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />
 
-  <div className="absolute w-56 h-56 rounded-full -top-16 -right-16 bg-white/10 blur-3xl"></div>
-  <div className="absolute w-56 h-56 rounded-full -bottom-16 -left-16 bg-indigo-500/20 blur-3xl"></div>
+        <div className="relative z-10">
+          <div className="mb-8 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-slate-400 sm:text-sm">
+            <Package size={15} className="text-cyan-400" />
+            <span>ERP</span><ArrowRight size={13} />
+            <span>Inventory</span><ArrowRight size={13} />
+            <span className="text-cyan-300">Products</span>
+            <span className="ml-2 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] uppercase tracking-widest text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              Inventory overview
+            </span>
+          </div>
 
-  <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="grid items-center gap-10 xl:grid-cols-[1.2fr_.8fr]">
+            <div>
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: .6 }}
+              >
+                <p className="mb-3 text-xs font-bold uppercase tracking-[.28em] text-cyan-400">
+                  Smart inventory management
+                </p>
+                <h1 className="max-w-3xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+                  Products <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">& Inventory</span>
+                </h1>
+                <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
+                  Manage products, pricing, inventory levels and stock availability across your ERP platform with real-time visibility.
+                </p>
+              </motion.div>
 
-    <div>
-      <div className="flex items-center gap-2 mb-3 text-sm text-slate-300">
-        <Package size={16} />
-        <span>ERP</span>
-        <ArrowRight size={14} />
-        <span>Inventory</span>
-        <ArrowRight size={14} />
-        <span className="font-medium text-white">Products</span>
-      </div>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <button onClick={fetchProducts} disabled={loading}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-semibold backdrop-blur-xl transition hover:border-cyan-300/50 hover:bg-cyan-400/15 disabled:opacity-60">
+                  <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
+                  {loading ? "Refreshing..." : "Refresh"}
+                </button>
+                <button onClick={() => { setForm(emptyForm); setDrawerOpen(true); }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:shadow-cyan-400/40">
+                  <Plus size={18} /> Add Product
+                </button>
+              </div>
 
-      <h1 className="text-4xl font-bold tracking-tight">
-        Products & Inventory
-      </h1>
+              <div className="mt-8 flex flex-wrap gap-2">
+                {[
+                  { icon: Boxes, label: "Stock visibility" },
+                  { icon: TrendingUp, label: "Inventory insights" },
+                  { icon: Layers, label: "Category tracking" },
+                ].map(({ icon: Icon, label }) => (
+                  <span key={label} className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[.05] px-3 py-2 text-xs text-slate-300">
+                    <Icon size={14} className="text-cyan-300" /> {label}
+                  </span>
+                ))}
+              </div>
+            </div>
 
-      <p className="max-w-2xl mt-3 text-slate-300">
-        Manage products, pricing, inventory levels and stock availability
-        across your ERP platform with real-time visibility.
-      </p>
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: .94, x: 15 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              transition={{ duration: .7, delay: .12 }}
+              className="relative"
+            >
+              <div className="absolute -inset-3 rounded-[28px] bg-gradient-to-br from-cyan-500/20 via-blue-500/10 to-violet-500/20 blur-2xl" />
+              <div className="relative rounded-[25px] border border-white/15 bg-slate-900/75 p-5 shadow-2xl backdrop-blur-2xl sm:p-6">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[.2em] text-slate-400">Inventory command center</p>
+                    <p className="mt-1 text-sm text-slate-200">Live product overview</p>
+                  </div>
+                  <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-3 text-cyan-300">
+                    <Boxes size={23} />
+                  </div>
+                </div>
 
-      <div className="flex flex-wrap gap-3 mt-6">
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  {[
+                    { label: "Total products", value: totalProducts, color: "text-cyan-300", icon: Package },
+                    { label: "Active products", value: activeProducts, color: "text-emerald-300", icon: CheckCircle },
+                    { label: "Low stock alerts", value: lowStock.length, color: "text-amber-300", icon: AlertTriangle },
+                    { label: "Categories", value: Object.keys(categorySummary).length, color: "text-violet-300", icon: Layers },
+                  ].map(({ label, value, color, icon: Icon }, i) => (
+                    <motion.div key={label} whileHover={shouldReduceMotion ? {} : { y: -4 }}
+                      className="rounded-2xl border border-white/10 bg-white/[.045] p-4 transition-colors hover:border-cyan-400/30 hover:bg-white/[.08]">
+                      <Icon size={17} className={`${color} mb-3`} />
+                      <p className={`text-2xl font-black tabular-nums ${color}`}>
+                        <AnimatedNumber value={value} />
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">{label}</p>
+                    </motion.div>
+                  ))}
+                </div>
 
-        <button
-          onClick={fetchProducts}
-          className="flex items-center gap-2 px-5 py-3 text-sm transition border rounded-xl border-white/20 bg-white/10 backdrop-blur hover:bg-white/20"
-        >
-          <RefreshCw size={18} />
-          Refresh
-        </button>
-
-        <button
-          onClick={() => {
-            setForm(emptyForm);
-            setDrawerOpen(true);
-          }}
-          className="flex items-center gap-2 px-5 py-3 text-sm font-semibold transition bg-white shadow-lg rounded-xl text-slate-900 hover:scale-105"
-        >
-          <Plus size={18} />
-          Add Product
-        </button>
-
-      </div>
-    </div>
-
-    <div className="grid grid-cols-2 gap-4">
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-        <p className="text-sm text-slate-300">
-          Total Products
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold">
-          {totalProducts}
-        </h2>
-      </div>
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-        <p className="text-sm text-slate-300">
-          Active
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold text-emerald-300">
-          {activeProducts}
-        </h2>
-      </div>
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-        <p className="text-sm text-slate-300">
-          Low Stock
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold text-amber-300">
-          {lowStock.length}
-        </h2>
-      </div>
-
-      <div className="p-5 border rounded-2xl border-white/10 bg-white/10 backdrop-blur">
-        <p className="text-sm text-slate-300">
-          Inventory Value
-        </p>
-
-        <h2 className="mt-2 text-2xl font-bold">
-          ₹{inventoryValue.toLocaleString()}
-        </h2>
-      </div>
-
-    </div>
-
-  </div>
-
-</div>
+                <div className="mt-4 rounded-2xl border border-white/10 bg-gradient-to-r from-cyan-500/10 to-blue-500/10 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-slate-400">Total inventory value</p>
+                      <p className="mt-1 text-xl font-black text-white sm:text-2xl">
+                        ₹<AnimatedNumber value={inventoryValue} decimals={1} />
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-cyan-400/10 p-3 text-cyan-300">
+                      <IndianRupee size={22} />
+                    </div>
+                  </div>
+                  <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <motion.div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500"
+                      initial={{ width: "0%" }}
+                      animate={{ width: totalProducts ? "100%" : "0%" }}
+                      transition={{ duration: 1.1, delay: .35 }} />
+                  </div>
+                </div>
+              </div>
+              {!shouldReduceMotion && (
+                <motion.div className="pointer-events-none absolute -right-3 -top-4 h-14 w-14 rounded-2xl border border-cyan-300/20 bg-cyan-300/10"
+                  animate={{ rotate: [0, 12, 0], y: [0, -7, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} />
+              )}
+            </motion.div>
+          </div>
+        </div>
+      </section>
 
       {/* ================= PREMIUM KPI ================= */}
 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -282,7 +317,9 @@ const inventoryValue = products.reduce(
 
   <Kpi
     title="Inventory Value"
-    value={`₹${inventoryValue.toLocaleString()}`}
+    value={inventoryValue}
+    prefix="₹"
+    decimals={1}
     icon={IndianRupee}
     subtitle="Current inventory worth"
     color="purple"
@@ -943,11 +980,34 @@ const inventoryValue = products.reduce(
 }
 
 
-/* ================= KPI CARD ================= */
+/* ================= ANIMATED NUMBER ================= */
+function AnimatedNumber({ value = 0, prefix = "", decimals = 0 }) {
+  const reduceMotion = useReducedMotion();
+  const source = useMotionValue(0);
+  const spring = useSpring(source, {
+    stiffness: reduceMotion ? 10000 : 105,
+    damping: reduceMotion ? 1000 : 24,
+  });
+  const display = useTransform(spring, (latest) =>
+    `${prefix}${new Intl.NumberFormat("en-IN", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(Math.max(0, latest))}`
+  );
+
+  useEffect(() => {
+    source.set(Number(value) || 0);
+  }, [source, value]);
+
+  return <motion.span>{display}</motion.span>;
+}
+
+/* ================= PREMIUM KPI CARD ================= */
 function Kpi({
   title,
   value,
-  
+  prefix = "",
+  decimals = 0,
   icon: Icon,
   subtitle,
   color = "blue",
@@ -955,87 +1015,76 @@ function Kpi({
   const styles = {
     blue: {
       bg: "from-blue-500 to-indigo-600",
-      badge: "bg-blue-100 text-blue-700",
-      progress: "bg-blue-500",
+      badge: "bg-blue-50 text-blue-700",
+      progress: "from-blue-400 to-indigo-500",
+      glow: "group-hover:shadow-blue-500/15",
     },
     green: {
       bg: "from-emerald-500 to-green-600",
-      badge: "bg-emerald-100 text-emerald-700",
-      progress: "bg-emerald-500",
+      badge: "bg-emerald-50 text-emerald-700",
+      progress: "from-emerald-400 to-green-500",
+      glow: "group-hover:shadow-emerald-500/15",
     },
     red: {
       bg: "from-red-500 to-rose-600",
-      badge: "bg-red-100 text-red-700",
-      progress: "bg-red-500",
+      badge: "bg-red-50 text-red-700",
+      progress: "from-red-400 to-rose-500",
+      glow: "group-hover:shadow-rose-500/15",
     },
     purple: {
       bg: "from-purple-500 to-violet-600",
-      badge: "bg-purple-100 text-purple-700",
-      progress: "bg-purple-500",
+      badge: "bg-purple-50 text-purple-700",
+      progress: "from-purple-400 to-violet-500",
+      glow: "group-hover:shadow-violet-500/15",
     },
   };
 
-  const s = styles[color];
+  const style = styles[color] || styles.blue;
 
   return (
-    <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-md group rounded-3xl border-slate-200 hover:-translate-y-2 hover:shadow-2xl">
-
-      {/* Background Effect */}
-      <div className="absolute inset-0 transition duration-300 opacity-0 bg-gradient-to-br from-slate-50 via-white to-slate-100 group-hover:opacity-100"></div>
-
-      <div className="relative flex items-start justify-between">
-
-        <div className="flex-1">
-
-          <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
-            {title}
-          </p>
-
-          <h2 className="mt-3 text-4xl font-bold text-slate-900">
-            {value}
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -6 }}
+      transition={{ duration: .35 }}
+      className={`group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-2xl ${style.glow}`}
+    >
+      <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-slate-100/80 blur-2xl transition-colors duration-500 group-hover:bg-blue-100/80" />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{title}</p>
+          <h2 className="mt-4 break-words text-3xl font-black tracking-tight text-slate-900 sm:text-4xl tabular-nums">
+            <AnimatedNumber value={value} prefix={prefix} decimals={decimals} />
           </h2>
-
-          <span
-            className={`mt-4 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${s.badge}`}
-          >
+          <span className={`mt-4 inline-flex rounded-full px-3 py-1.5 text-[11px] font-semibold ${style.badge}`}>
             {subtitle}
           </span>
-
         </div>
-
-        <div
-          className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${s.bg} text-white shadow-lg transition duration-300 group-hover:scale-110`}
+        <motion.div
+          whileHover={{ rotate: 8, scale: 1.08 }}
+          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${style.bg} text-white shadow-lg`}
         >
-          <Icon size={30} />
-        </div>
-
+          <Icon size={26} />
+        </motion.div>
       </div>
 
-      <div className="mt-6">
-
-        <div className="flex items-center justify-between mb-2 text-xs">
-
-          <span className="text-slate-400">
-            Inventory Status
+      <div className="relative mt-6">
+        <div className="mb-2 flex items-center justify-between text-[11px]">
+          <span className="font-medium text-slate-400">Inventory status</span>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Updated
           </span>
-
-          <span className="font-semibold text-slate-700">
-            Live
-          </span>
-
         </div>
-
-        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-
-          <div
-            className={`h-full rounded-full ${s.progress}`}
-            style={{ width: "90%" }}
-          ></div>
-
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <motion.div
+            className={`h-full rounded-full bg-gradient-to-r ${style.progress}`}
+            initial={{ width: "0%" }}
+            animate={{ width: "90%" }}
+            transition={{ duration: .9, ease: "easeOut" }}
+          />
         </div>
-
       </div>
-
-    </div>
+    </motion.div>
   );
 }

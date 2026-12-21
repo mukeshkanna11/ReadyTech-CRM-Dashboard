@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion as Motion, useReducedMotion } from "framer-motion";
+import CountUp from "react-countup";
 import {
   Users as UsersIcon,
   CalendarCheck,
@@ -1155,12 +1157,12 @@ export default function HR() {
   };
 
   return (
-    <div className="min-h-screen p-4 space-y-6 sm:p-6 lg:p-8 bg-gradient-to-br from-slate-50 via-white to-slate-100">
+    <div className="min-h-screen space-y-6 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 p-4 sm:p-6 lg:p-8">
 
       {/* ============ HEADER ============ */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">
             Human Resources
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -1169,14 +1171,14 @@ export default function HR() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-4 py-2 text-xs font-medium bg-white border shadow-sm rounded-xl border-slate-200 text-slate-500">
-          <UsersIcon size={14} className="text-indigo-500" />
+        <div className="flex items-center gap-2 rounded-xl border border-cyan-100 bg-white px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm">
+          <UsersIcon size={14} className="text-cyan-700" />
           {employees.length} employee{employees.length === 1 ? "" : "s"} loaded
         </div>
       </div>
 
       {/* ============ TABS ============ */}
-      <div className="p-2 bg-white border shadow-sm rounded-2xl border-slate-200">
+      <div className="rounded-2xl border border-slate-800 bg-[#0b1729] p-2 shadow-lg shadow-slate-900/10">
         <div className="flex gap-1 overflow-x-auto">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -1185,10 +1187,11 @@ export default function HR() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-200 ${
                   active
-                    ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow"
-                    : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-cyan-950/30"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Icon size={16} />
@@ -1218,6 +1221,7 @@ export default function HR() {
    HR DASHBOARD  (GET /api/hr/reports/dashboard)
 ====================================================== */
 function HRDashboard({ onJump }) {
+  const reduceMotion = useReducedMotion();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -1284,7 +1288,12 @@ function HRDashboard({ onJump }) {
   ====================================================== */
   if (loading) {
     return (
-      <div className="space-y-6">
+      <Motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.4 }}
+        className="space-y-6"
+      >
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
             <div
@@ -1298,7 +1307,7 @@ function HRDashboard({ onJump }) {
           <div className="bg-white border shadow-sm h-80 rounded-2xl border-slate-200 animate-pulse xl:col-span-2" />
           <div className="bg-white border shadow-sm h-80 rounded-2xl border-slate-200 animate-pulse" />
         </div>
-      </div>
+      </Motion.div>
     );
   }
 
@@ -1488,35 +1497,47 @@ function HRDashboard({ onJump }) {
   ====================================================== */
 
   return (
-    <div className="space-y-6">
+    <Motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.4 }}
+      className="space-y-6"
+    >
 
       {/* ==================================================
           WELCOME / SUMMARY
       ================================================== */}
-      <div className="relative p-6 overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-600 to-blue-600 rounded-3xl">
-        <div className="absolute w-64 h-64 rounded-full -top-32 -right-20 bg-white/10 blur-3xl" />
-        <div className="absolute w-48 h-48 rounded-full -bottom-24 left-20 bg-blue-300/10 blur-3xl" />
+      <Motion.section
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.45 }}
+        className="relative isolate overflow-hidden rounded-[30px] border border-slate-800 bg-[#071426] p-6 text-white shadow-2xl sm:p-8"
+      >
+        <div className="absolute inset-0 -z-10 opacity-25 [background-image:linear-gradient(rgba(103,232,249,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,.12)_1px,transparent_1px)] [background-size:34px_34px]" />
+        <div className="absolute -right-20 -top-32 -z-10 h-80 w-80 rounded-full bg-cyan-400/20 blur-[90px]" />
+        <div className="absolute -bottom-32 left-1/4 -z-10 h-72 w-72 rounded-full bg-blue-500/20 blur-[90px]" />
 
         <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
           <div>
-            <p className="text-xs font-bold tracking-widest text-indigo-100 uppercase">
-              HR Overview
+            <p className="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-100/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.18em] text-cyan-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,.8)]" />
+              People operations · live overview
             </p>
 
-            <h2 className="mt-2 text-2xl font-bold text-white">
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Workforce Dashboard
             </h2>
 
-            <p className="max-w-2xl mt-2 text-sm leading-6 text-indigo-100">
+            <p className="max-w-2xl mt-3 text-sm leading-6 text-slate-300 sm:text-base">
               Monitor employees, attendance, leave, payroll,
               expenses and performance from one place.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => onJump?.("calendar")}
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white transition border border-white/30 rounded-xl bg-white/10 hover:bg-white/20"
+              className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/[.07] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[.14]"
             >
               <CalendarRange size={16} />
               HR Calendar
@@ -1524,13 +1545,34 @@ function HRDashboard({ onJump }) {
 
             <button
               onClick={load}
-              className="px-4 py-2.5 text-sm font-semibold text-indigo-700 transition bg-white rounded-xl hover:bg-indigo-50"
+              className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-950/25 transition hover:from-blue-500 hover:to-cyan-400"
             >
               Refresh Data
             </button>
           </div>
+          <Motion.div
+            aria-hidden="true"
+            animate={reduceMotion ? undefined : { y: [0, -7, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            className="relative hidden min-w-56 grid-cols-2 gap-3 rounded-3xl border border-white/10 bg-white/[.05] p-4 shadow-[0_0_55px_rgba(34,211,238,.12)] backdrop-blur xl:grid"
+          >
+            <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.05] p-3">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/10 text-cyan-200"><UsersIcon size={20} /></div>
+              <div><p className="text-xs text-slate-400">Active team</p><p className="text-lg font-bold text-white">{activeEmployees}</p></div>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[.05] p-3">
+              <CalendarCheck size={17} className="text-emerald-300" />
+              <p className="mt-2 text-lg font-bold">{attendancePercentage}%</p>
+              <p className="text-[10px] text-slate-400">Attendance</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[.05] p-3">
+              <Plane size={17} className="text-amber-300" />
+              <p className="mt-2 text-lg font-bold">{pendingLeaves}</p>
+              <p className="text-[10px] text-slate-400">Leave requests</p>
+            </div>
+          </Motion.div>
         </div>
-      </div>
+      </Motion.section>
 
       {/* ==================================================
           KPI CARDS
@@ -1538,7 +1580,7 @@ function HRDashboard({ onJump }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
         {/* Employees */}
-        <div className="relative p-5 overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200">
+        <Motion.div whileHover={reduceMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_16px_44px_-32px_rgba(15,23,42,.45)]">
           <div className="absolute w-20 h-20 rounded-full -top-8 -right-8 bg-indigo-50 blur-2xl" />
 
           <div className="relative">
@@ -1553,7 +1595,7 @@ function HRDashboard({ onJump }) {
             </div>
 
             <p className="mt-5 text-3xl font-bold text-slate-900">
-              {totalEmployees}
+              <CountUp end={Number(totalEmployees) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
             </p>
 
             <p className="mt-1 text-sm font-medium text-slate-500">
@@ -1570,10 +1612,10 @@ function HRDashboard({ onJump }) {
               </span>
             </div>
           </div>
-        </div>
+        </Motion.div>
 
         {/* Attendance */}
-        <div className="relative p-5 overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200">
+        <Motion.div whileHover={reduceMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_16px_44px_-32px_rgba(15,23,42,.45)]">
           <div className="absolute w-20 h-20 rounded-full -top-8 -right-8 bg-emerald-50 blur-2xl" />
 
           <div className="relative">
@@ -1588,7 +1630,7 @@ function HRDashboard({ onJump }) {
             </div>
 
             <p className="mt-5 text-3xl font-bold text-slate-900">
-              {presentToday}
+              <CountUp end={Number(presentToday) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
             </p>
 
             <p className="mt-1 text-sm font-medium text-slate-500">
@@ -1605,10 +1647,10 @@ function HRDashboard({ onJump }) {
               </span>
             </div>
           </div>
-        </div>
+        </Motion.div>
 
         {/* Leave */}
-        <div className="relative p-5 overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200">
+        <Motion.div whileHover={reduceMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_16px_44px_-32px_rgba(15,23,42,.45)]">
           <div className="absolute w-20 h-20 rounded-full -top-8 -right-8 bg-amber-50 blur-2xl" />
 
           <div className="relative">
@@ -1623,7 +1665,7 @@ function HRDashboard({ onJump }) {
             </div>
 
             <p className="mt-5 text-3xl font-bold text-slate-900">
-              {onLeaveToday}
+              <CountUp end={Number(onLeaveToday) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
             </p>
 
             <p className="mt-1 text-sm font-medium text-slate-500">
@@ -1640,10 +1682,10 @@ function HRDashboard({ onJump }) {
               </span>
             </div>
           </div>
-        </div>
+        </Motion.div>
 
         {/* Payroll */}
-        <div className="relative p-5 overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200">
+        <Motion.div whileHover={reduceMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_16px_44px_-32px_rgba(15,23,42,.45)]">
           <div className="absolute w-20 h-20 rounded-full -top-8 -right-8 bg-violet-50 blur-2xl" />
 
           <div className="relative">
@@ -1658,7 +1700,7 @@ function HRDashboard({ onJump }) {
             </div>
 
             <p className="mt-5 text-3xl font-bold text-slate-900">
-              {totalPayroll}
+              <CountUp end={Number(totalPayroll) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
             </p>
 
             <p className="mt-1 text-sm font-medium text-slate-500">
@@ -1669,7 +1711,7 @@ function HRDashboard({ onJump }) {
               {pendingPayroll} Pending
             </p>
           </div>
-        </div>
+        </Motion.div>
       </div>
 
       {/* ==================================================
@@ -1678,7 +1720,7 @@ function HRDashboard({ onJump }) {
       <div className="grid gap-6 xl:grid-cols-3">
 
         {/* Workforce */}
-        <div className="p-6 bg-white border shadow-sm xl:col-span-2 rounded-2xl border-slate-200">
+        <div className="xl:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-40px_rgba(15,23,42,.4)]">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-slate-900">
@@ -1703,7 +1745,7 @@ function HRDashboard({ onJump }) {
               <div
                 className="relative flex items-center justify-center rounded-full w-44 h-44"
                 style={{
-                  background: `conic-gradient(#4f46e5 ${
+                  background: `conic-gradient(#22d3ee ${
                     activePercentage * 3.6
                   }deg, #e2e8f0 0deg)`,
                 }}
@@ -1722,7 +1764,7 @@ function HRDashboard({ onJump }) {
 
             {/* Stats */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50">
+              <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 p-4">
                 <span className="text-sm text-slate-600">
                   Total Employees
                 </span>
@@ -1732,7 +1774,7 @@ function HRDashboard({ onJump }) {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50">
+              <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/80 p-4">
                 <span className="text-sm text-emerald-700">
                   Active Employees
                 </span>
@@ -1742,7 +1784,7 @@ function HRDashboard({ onJump }) {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50">
+              <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 p-4">
                 <span className="text-sm text-slate-600">
                   Inactive Employees
                 </span>
@@ -1756,7 +1798,7 @@ function HRDashboard({ onJump }) {
         </div>
 
         {/* Attendance */}
-        <div className="p-6 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-40px_rgba(15,23,42,.4)]">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-slate-900">
@@ -1778,7 +1820,7 @@ function HRDashboard({ onJump }) {
             <div
               className="flex items-center justify-center w-32 h-32 rounded-full"
               style={{
-                background: `conic-gradient(#10b981 ${
+                background: `conic-gradient(#34d399 ${
                   attendancePercentage * 3.6
                 }deg, #e2e8f0 0deg)`,
               }}
@@ -1797,7 +1839,7 @@ function HRDashboard({ onJump }) {
 
           <div className="space-y-3 mt-7">
 
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between rounded-lg bg-emerald-50/70 px-3 py-2">
               <span className="text-xs text-slate-500">
                 Present
               </span>
@@ -1807,7 +1849,7 @@ function HRDashboard({ onJump }) {
               </span>
             </div>
 
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between rounded-lg bg-rose-50/70 px-3 py-2">
               <span className="text-xs text-slate-500">
                 Absent
               </span>
@@ -1817,7 +1859,7 @@ function HRDashboard({ onJump }) {
               </span>
             </div>
 
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between rounded-lg bg-amber-50/70 px-3 py-2">
               <span className="text-xs text-slate-500">
                 Late
               </span>
@@ -1827,7 +1869,7 @@ function HRDashboard({ onJump }) {
               </span>
             </div>
 
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between rounded-lg bg-blue-50/70 px-3 py-2">
               <span className="text-xs text-slate-500">
                 On Leave
               </span>
@@ -1845,7 +1887,7 @@ function HRDashboard({ onJump }) {
       ================================================== */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-        <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-amber-100 bg-gradient-to-br from-white to-amber-50/60 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
             <div className="flex items-center justify-center w-10 h-10 text-amber-600 bg-amber-50 rounded-xl">
               <CalendarDays size={19} />
@@ -1857,15 +1899,16 @@ function HRDashboard({ onJump }) {
           </div>
 
           <p className="mt-5 text-2xl font-bold text-slate-900">
-            {upcomingHolidays}
+            <CountUp end={Number(upcomingHolidays) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
           </p>
 
           <p className="mt-1 text-xs text-slate-500">
             Upcoming Holidays
           </p>
+          <button onClick={() => onJump?.("holidays")} className="mt-4 text-xs font-bold text-amber-800 hover:text-amber-950">Manage holidays <span aria-hidden="true">→</span></button>
         </div>
 
-        <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50/50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
             <div className="flex items-center justify-center w-10 h-10 text-rose-600 bg-rose-50 rounded-xl">
               <Receipt size={19} />
@@ -1877,7 +1920,7 @@ function HRDashboard({ onJump }) {
           </div>
 
           <p className="mt-5 text-2xl font-bold text-slate-900">
-            {totalExpenses}
+            <CountUp end={Number(totalExpenses) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
           </p>
 
           <p className="mt-1 text-xs text-slate-500">
@@ -1885,11 +1928,12 @@ function HRDashboard({ onJump }) {
           </p>
 
           <p className="mt-3 text-xs text-amber-600">
-            {pendingExpenses} Pending
+            <CountUp end={Number(pendingExpenses) || 0} duration={reduceMotion ? 0 : 1.1} separator="," /> Pending
           </p>
+          <button onClick={() => onJump?.("expenses")} className="mt-2 text-xs font-bold text-rose-800 hover:text-rose-950">Review expenses <span aria-hidden="true">→</span></button>
         </div>
 
-        <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
             <div className="flex items-center justify-center w-10 h-10 text-violet-600 bg-violet-50 rounded-xl">
               <TrendingUp size={19} />
@@ -1901,15 +1945,16 @@ function HRDashboard({ onJump }) {
           </div>
 
           <p className="mt-5 text-2xl font-bold text-slate-900">
-            {performanceReviews}
+            <CountUp end={Number(performanceReviews) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
           </p>
 
           <p className="mt-1 text-xs text-slate-500">
             Performance Reviews
           </p>
+          <button onClick={() => onJump?.("performance")} className="mt-4 text-xs font-bold text-violet-800 hover:text-violet-950">View reviews <span aria-hidden="true">→</span></button>
         </div>
 
-        <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
             <div className="flex items-center justify-center w-10 h-10 text-blue-600 bg-blue-50 rounded-xl">
               <FileText size={19} />
@@ -1921,12 +1966,13 @@ function HRDashboard({ onJump }) {
           </div>
 
           <p className="mt-5 text-2xl font-bold text-slate-900">
-            {pendingLeaves}
+            <CountUp end={Number(pendingLeaves) || 0} duration={reduceMotion ? 0 : 1.1} separator="," />
           </p>
 
           <p className="mt-1 text-xs text-slate-500">
             Pending Leave Requests
           </p>
+          <button onClick={() => onJump?.("leaves")} className="mt-4 text-xs font-bold text-blue-800 hover:text-blue-950">Open approvals <span aria-hidden="true">→</span></button>
         </div>
       </div>
 
@@ -1936,7 +1982,7 @@ function HRDashboard({ onJump }) {
       <div className="grid gap-6 xl:grid-cols-2">
 
         {/* Upcoming holidays */}
-        <div className="p-6 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-40px_rgba(15,23,42,.4)]">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-slate-900">Upcoming Holidays</h3>
@@ -1947,7 +1993,7 @@ function HRDashboard({ onJump }) {
 
             <button
               onClick={() => onJump?.("calendar")}
-              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 rounded-lg bg-indigo-50 hover:bg-indigo-100"
+              className="rounded-lg border border-cyan-100 bg-cyan-50 px-3 py-1.5 text-xs font-bold text-cyan-800 transition hover:bg-cyan-100"
             >
               Open Calendar
             </button>
@@ -1972,7 +2018,7 @@ function HRDashboard({ onJump }) {
               {holidayList.map((h) => (
                 <div
                   key={h._id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 transition hover:border-cyan-100 hover:bg-cyan-50/40"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate text-slate-800">
@@ -1988,7 +2034,7 @@ function HRDashboard({ onJump }) {
         </div>
 
         {/* Pending leave approvals */}
-        <div className="p-6 bg-white border shadow-sm rounded-2xl border-slate-200">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-40px_rgba(15,23,42,.4)]">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-slate-900">Pending Leave Approvals</h3>
@@ -1999,7 +2045,7 @@ function HRDashboard({ onJump }) {
 
             <button
               onClick={() => onJump?.("leaves")}
-              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 rounded-lg bg-indigo-50 hover:bg-indigo-100"
+              className="rounded-lg border border-cyan-100 bg-cyan-50 px-3 py-1.5 text-xs font-bold text-cyan-800 transition hover:bg-cyan-100"
             >
               View All
             </button>
@@ -2026,7 +2072,7 @@ function HRDashboard({ onJump }) {
               {pendingLeaveList.map((l) => (
                 <div
                   key={l._id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3 transition hover:border-cyan-100 hover:bg-cyan-50/40"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate text-slate-800">
@@ -2052,7 +2098,7 @@ function HRDashboard({ onJump }) {
                           );
                         }
                       }}
-                      className="p-2 text-green-600 rounded-lg bg-green-100/70 hover:bg-green-200/70"
+                      className="rounded-lg bg-emerald-50 p-2 text-emerald-700 transition hover:bg-emerald-100 focus:outline-none focus:ring-4 focus:ring-emerald-100"
                     >
                       <Check size={14} />
                     </button>
@@ -2070,7 +2116,7 @@ function HRDashboard({ onJump }) {
                           );
                         }
                       }}
-                      className="p-2 text-red-600 rounded-lg bg-red-100/70 hover:bg-red-200/70"
+                      className="rounded-lg bg-rose-50 p-2 text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-4 focus:ring-rose-100"
                     >
                       <X size={14} />
                     </button>
@@ -2149,7 +2195,7 @@ function HRDashboard({ onJump }) {
             </div>
           );
         })}
-    </div>
+    </Motion.div>
   );
 }
 

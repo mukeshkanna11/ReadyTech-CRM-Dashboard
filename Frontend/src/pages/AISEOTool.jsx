@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Sparkles, Search, Wand2, RefreshCw, AlertTriangle, Copy, Check, Link2, Tag } from "lucide-react";
 import API from "../services/api";
+import AIExperienceShell from "../components/AIExperienceShell";
 
 const buildPrompt = (title, keyword) =>
   `You are an expert SEO strategist. For a page titled "${title}" targeting the primary keyword "${keyword}", return ONLY valid minified JSON (no markdown, no commentary) with this exact shape:
@@ -64,29 +65,17 @@ export default function AISEOTool() {
   const scoreBar = score >= 80 ? "bg-emerald-500" : score >= 50 ? "bg-amber-500" : "bg-red-500";
 
   return (
-    <div className="min-h-screen p-4 space-y-6 sm:p-6 lg:p-8 bg-gradient-to-b from-slate-100 via-slate-50 to-slate-100">
-      {/* HEADER */}
-      <div className="relative overflow-hidden text-white shadow-xl rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900">
-        <div className="absolute rounded-full -right-24 -top-24 h-72 w-72 bg-indigo-500/20 blur-3xl" />
-        <div className="relative flex items-center gap-4 p-6 sm:p-8">
-          <div className="grid text-white shadow-lg h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 place-items-center">
-            <Search size={26} />
-          </div>
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 mb-2 text-xs font-semibold tracking-wider uppercase border rounded-full border-white/10 bg-white/10 backdrop-blur">
-              <Sparkles size={13} /> AI Tools
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">AI SEO Tool</h1>
-            <p className="mt-1 text-sm text-slate-300">
-              Generate meta tags, keywords, slugs and FAQs optimised for search.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-5">
+    <AIExperienceShell
+      icon={Search}
+      eyebrow="Search visibility"
+      title="AI SEO Tool"
+      description="Build a practical search brief from a page title and its primary keyword."
+      introduction="Review suggested metadata, related keywords, a clean URL slug and FAQ ideas together before applying them to your content."
+      capabilities={["Metadata and character counts", "Keyword suggestions", "URL slug and FAQ ideas"]}
+    >
+      <div className="ai-workspace-grid grid gap-6 lg:grid-cols-5">
         {/* FORM */}
-        <div className="p-6 space-y-5 bg-white border shadow-sm rounded-3xl border-slate-200 lg:col-span-2">
+        <div className="ai-workspace-card p-6 space-y-5 bg-white border shadow-sm rounded-3xl border-slate-200 lg:col-span-2">
           <Field label="Page / Product Title">
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Cloud CRM for Small Business" className={INPUT} />
           </Field>
@@ -106,7 +95,7 @@ export default function AISEOTool() {
         {/* RESULT */}
         <div className="lg:col-span-3">
           {loading ? (
-            <div className="p-6 space-y-3 bg-white border shadow-sm rounded-3xl border-slate-200">
+            <div className="ai-workspace-card p-6 space-y-3 bg-white border shadow-sm rounded-3xl border-slate-200">
               {[...Array(7)].map((_, i) => (
                 <div key={i} className="h-3.5 rounded-full bg-slate-100 animate-pulse" style={{ width: `${95 - i * 8}%` }} />
               ))}
@@ -120,7 +109,7 @@ export default function AISEOTool() {
           ) : data ? (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
               {/* Score */}
-              <div className="p-6 bg-white border shadow-sm rounded-3xl border-slate-200">
+              <div className="ai-output-card p-6 bg-white border shadow-sm rounded-3xl border-slate-200">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-medium text-slate-500">SEO Score</p>
@@ -173,7 +162,7 @@ export default function AISEOTool() {
               </Card>
             </motion.div>
           ) : (
-            <div className="flex flex-col items-center justify-center p-6 py-20 text-center bg-white border shadow-sm rounded-3xl border-slate-200">
+            <div className="ai-workspace-card flex flex-col items-center justify-center p-6 py-20 text-center bg-white border shadow-sm rounded-3xl border-slate-200">
               <div className="grid mb-3 rounded-2xl h-12 w-12 place-items-center bg-indigo-50 text-indigo-500"><Search size={24} /></div>
               <h4 className="text-sm font-semibold text-slate-700">No analysis yet</h4>
               <p className="max-w-xs mt-1 text-xs text-slate-400">Enter a title and primary keyword, then generate your SEO report.</p>
@@ -181,7 +170,7 @@ export default function AISEOTool() {
           )}
         </div>
       </div>
-    </div>
+    </AIExperienceShell>
   );
 }
 
@@ -199,7 +188,7 @@ function Field({ label, children }) {
 
 function Card({ title, children, onCopy, copied }) {
   return (
-    <div className="p-5 bg-white border shadow-sm rounded-3xl border-slate-200">
+    <div className="ai-output-card p-5 bg-white border shadow-sm rounded-3xl border-slate-200">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-xs font-semibold tracking-wide uppercase text-slate-400">{title}</h3>
         {onCopy && (

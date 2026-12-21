@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Warehouse,
   Plus,
@@ -14,6 +15,7 @@ import API from "../../services/api";
 import toast from "react-hot-toast";
 
 export default function Warehouses() {
+  const shouldReduceMotion = useReducedMotion();
 
   const INITIAL_FORM = {
     name: "",
@@ -266,345 +268,253 @@ export default function Warehouses() {
   /* ================= UI ================= */
   return (
     <div className="p-6 space-y-8 bg-gradient-to-br from-slate-50 via-white to-slate-100">
-     {/* ================= PREMIUM MODULE OVERVIEW ================= */}
-<div className="relative overflow-hidden border shadow-xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 rounded-3xl">
 
-  {/* Background Glow */}
-  <div className="absolute rounded-full w-72 h-72 -top-24 -right-24 bg-indigo-500/20 blur-3xl" />
-  <div className="absolute w-64 h-64 rounded-full -bottom-24 -left-24 bg-cyan-500/10 blur-3xl" />
+      {/* ============ WAREHOUSE COMMAND CENTER ============ */}
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7 }}
+        className="relative isolate overflow-hidden rounded-[2rem] border border-slate-800 bg-[#071426] text-white shadow-2xl shadow-slate-300/50"
+      >
+        {/* Technical grid */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.13]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(56,189,248,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.35) 1px, transparent 1px)",
+            backgroundSize: "38px 38px"
+          }}
+        />
 
-  <div className="relative p-8">
+        <div className="pointer-events-none absolute -right-28 -top-32 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl" />
 
-    {/* Header */}
-    <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        {/* Moving scan beam */}
+        {!shouldReduceMotion && (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 right-0 top-0 h-32 bg-gradient-to-b from-transparent via-cyan-400/[0.07] to-transparent"
+            animate={{ y: ["-130%", "650%"] }}
+            transition={{ duration: 9, repeat: Infinity, ease: "linear" }}
+          />
+        )}
 
-      <div className="flex items-start gap-5">
+        <div className="relative grid gap-10 p-7 sm:p-9 xl:grid-cols-[1.2fr_.8fr] xl:p-11">
+          <div className="flex flex-col justify-center">
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-4 py-2 text-[11px] font-bold tracking-[0.2em] text-cyan-300">
+                <Warehouse size={15} />
+                ERP · INVENTORY INTELLIGENCE
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                MODULE ACTIVE
+              </span>
+            </div>
 
-        <div className="flex items-center justify-center w-16 h-16 shadow-lg rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600">
-          <Warehouse size={32} className="text-white" />
-        </div>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">
+              Intelligent storage infrastructure
+            </p>
 
+            <h1 className="max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-5xl">
+              Warehouse
+              <span className="block bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">
+                Command Center
+              </span>
+            </h1>
 
-        <div>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
+              Manage storage locations, monitor inventory distribution and
+              oversee warehouse operations through one unified ERP workspace.
+            </p>
 
-          <div className="inline-flex items-center px-3 py-1 mb-3 text-xs font-semibold text-indigo-200 border rounded-full bg-white/10 border-white/10">
-            ERP INVENTORY MODULE
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                onClick={fetchWarehouses}
+                disabled={loading}
+                className="inline-flex items-center gap-3 rounded-xl border border-cyan-300/30 bg-cyan-300 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:-translate-y-1 hover:bg-cyan-200 disabled:opacity-60"
+              >
+                <RefreshCcw size={17} className={loading ? "animate-spin" : ""} />
+                {loading ? "Refreshing..." : "Refresh Inventory"}
+              </button>
+
+              <span className="rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-xs text-slate-300">
+                <span className="font-bold text-white">Multi-location</span>
+                <span className="mx-2 text-slate-600">/</span>
+                Inventory control
+              </span>
+            </div>
+
+            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ["01", "Multi Location"],
+                ["02", "Stock Visibility"],
+                ["03", "Product Linked"],
+                ["04", "Stock Control"]
+              ].map(([number, label], index) => (
+                <motion.div
+                  key={number}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: shouldReduceMotion ? 0 : 0.15 + index * 0.1 }}
+                  whileHover={shouldReduceMotion ? undefined : { y: -5 }}
+                  className="rounded-xl border border-white/10 bg-white/[0.055] p-3 backdrop-blur-xl"
+                >
+                  <span className="text-[10px] font-bold tracking-widest text-cyan-400">{number}</span>
+                  <p className="mt-2 text-xs font-semibold text-slate-200">{label}</p>
+                </motion.div>
+              ))}
+            </div>
           </div>
 
+          {/* Warehouse network visualization */}
+          <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-3xl border border-cyan-300/15 bg-slate-900/60 p-5 backdrop-blur-xl sm:min-h-[340px]">
+            <div className="absolute left-5 top-5 text-[10px] font-bold tracking-[0.25em] text-cyan-300/70">
+              WAREHOUSE NETWORK / LIVE VIEW
+            </div>
 
-          <h2 className="text-2xl font-bold text-white">
-            Warehouse Management System
-          </h2>
+            <div className="absolute right-5 top-5 flex items-center gap-2 text-[10px] text-slate-400">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+              SYSTEM ONLINE
+            </div>
 
+            <svg viewBox="0 0 360 250" className="relative z-10 w-full max-w-[390px]" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="warehouseLine" x1="0" y1="0" x2="1" y2="1">
+                  <stop stopColor="#22D3EE" />
+                  <stop offset="1" stopColor="#6366F1" />
+                </linearGradient>
+              </defs>
+              <path d="M180 120 L80 65 M180 120 L280 65 M180 120 L80 190 M180 120 L280 190" stroke="url(#warehouseLine)" strokeWidth="2" strokeDasharray="6 7" />
+              <path d="M180 120 L180 35" stroke="#22D3EE" strokeWidth="1.5" strokeDasharray="4 6" opacity=".6" />
+              {[[80,65],[280,65],[80,190],[280,190],[180,35]].map(([x,y],i) => (
+                <g key={i}>
+                  <circle cx={x} cy={y} r="22" fill="#0E7490" fillOpacity=".16" stroke="#22D3EE" strokeOpacity=".65" />
+                  <circle cx={x} cy={y} r="6" fill="#67E8F9" />
+                  <circle cx={x} cy={y} r="12" stroke="#67E8F9" strokeOpacity=".25" />
+                </g>
+              ))}
+              <rect x="137" y="77" width="86" height="86" rx="22" fill="#0E7490" fillOpacity=".22" stroke="#67E8F9" strokeOpacity=".8" />
+              <path d="M157 111 L180 95 L203 111 V140 H157 V111Z" stroke="#67E8F9" strokeWidth="3" strokeLinejoin="round" />
+              <path d="M172 140 V120 H188 V140" stroke="#67E8F9" strokeWidth="3" />
+              <circle cx="180" cy="120" r="53" stroke="#22D3EE" strokeOpacity=".16" strokeDasharray="3 7" />
+            </svg>
 
-          <p className="max-w-3xl mt-2 text-sm leading-6 text-slate-300">
-            Manage multiple storage locations with real-time inventory
-            visibility, stock movements, product allocation and warehouse
-            level analytics across your complete business ecosystem.
-          </p>
+            {!shouldReduceMotion && (
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-8 top-0 h-20 bg-gradient-to-b from-transparent via-cyan-300/10 to-transparent"
+                animate={{ y: [0, 240] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
+              />
+            )}
 
+            <div className="absolute bottom-4 left-4 right-4 grid grid-cols-3 gap-2">
+              {[
+                ["NETWORK", "Connected"],
+                ["INVENTORY", "Monitored"],
+                ["OPERATIONS", "Managed"]
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-white/10 bg-black/20 p-2 text-center">
+                  <p className="text-[8px] font-bold tracking-widest text-slate-500">{label}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-cyan-200">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+      </motion.section>
 
+      {/* ============ WAREHOUSE PERFORMANCE METRICS ============ */}
+
+      {/* ============ PREMIUM KPI DASHBOARD ============ */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {[
+          {
+            label: "Total Warehouses",
+            value: totalWarehouses,
+            detail: "Registered storage locations",
+            icon: <Warehouse size={23} />,
+            tone: "cyan",
+            suffix: "LOCATIONS"
+          },
+          {
+            label: "Active Warehouses",
+            value: activeWarehouses,
+            detail: "Currently operational locations",
+            icon: <CheckCircle size={23} />,
+            tone: "emerald",
+            suffix: "OPERATIONAL"
+          },
+          {
+            label: "Latest Warehouse",
+            value: lastAdded,
+            detail: "Most recently created location",
+            icon: <MapPin size={23} />,
+            tone: "violet",
+            suffix: "LAST CREATED"
+          }
+        ].map((item, index) => (
+          <motion.div
+            key={item.label}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: shouldReduceMotion ? 0 : index * 0.12 }}
+            whileHover={shouldReduceMotion ? undefined : { y: -7, scale: 1.015 }}
+            className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 transition-shadow hover:shadow-2xl"
+          >
+            <div className={`absolute -right-12 -top-12 h-40 w-40 rounded-full blur-3xl transition-opacity duration-500 group-hover:opacity-90 ${
+              item.tone === "cyan" ? "bg-cyan-400/20" :
+              item.tone === "emerald" ? "bg-emerald-400/20" : "bg-violet-400/20"
+            }`} />
+
+            <div className="relative flex items-start justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
+                  {item.label}
+                </p>
+                <motion.p
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: shouldReduceMotion ? 0 : 0.2 + index * 0.12 }}
+                  className={`mt-5 font-black tracking-tight text-slate-900 ${
+                    index === 2 ? "text-2xl sm:text-3xl" : "text-5xl"
+                  }`}
+                >
+                  {item.value}
+                </motion.p>
+                <p className="mt-2 text-sm text-slate-500">{item.detail}</p>
+              </div>
+
+              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border shadow-inner transition duration-300 group-hover:rotate-6 ${
+                item.tone === "cyan" ? "border-cyan-200 bg-cyan-50 text-cyan-600" :
+                item.tone === "emerald" ? "border-emerald-200 bg-emerald-50 text-emerald-600" :
+                "border-violet-200 bg-violet-50 text-violet-600"
+              }`}>
+                {item.icon}
+              </div>
+            </div>
+
+            <div className="relative mt-7 flex items-center justify-between border-t border-slate-100 pt-4">
+              <span className="text-[10px] font-bold tracking-[0.2em] text-slate-400">
+                {item.suffix}
+              </span>
+              <span className={`h-2 w-2 rounded-full ${
+                item.tone === "cyan" ? "bg-cyan-500" :
+                item.tone === "emerald" ? "bg-emerald-500" : "bg-violet-500"
+              }`} />
+            </div>
+          </motion.div>
+        ))}
       </div>
-
-
-      {/* Status Badge */}
-      <div className="px-5 py-4 border rounded-2xl bg-white/10 border-white/10 backdrop-blur-xl">
-
-        <p className="text-xs text-slate-300">
-          Module Status
-        </p>
-
-        <div className="flex items-center gap-2 mt-2">
-
-          <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse" />
-
-          <span className="font-semibold text-white">
-            Active
-          </span>
-
-        </div>
-
-      </div>
-
-    </div>
-
-
-    {/* Feature Cards */}
-    <div className="grid gap-4 mt-8 sm:grid-cols-2 lg:grid-cols-4">
-
-
-      <div className="p-5 transition border rounded-2xl bg-white/10 border-white/10 backdrop-blur-xl hover:bg-white/20">
-
-        <h3 className="font-semibold text-white">
-          Multi Location
-        </h3>
-
-        <p className="mt-2 text-sm text-slate-300">
-          Track inventory across multiple warehouses and branches.
-        </p>
-
-      </div>
-
-
-
-      <div className="p-5 transition border rounded-2xl bg-white/10 border-white/10 backdrop-blur-xl hover:bg-white/20">
-
-        <h3 className="font-semibold text-white">
-          Stock Visibility
-        </h3>
-
-        <p className="mt-2 text-sm text-slate-300">
-          View warehouse-wise stock availability instantly.
-        </p>
-
-      </div>
-
-
-
-      <div className="p-5 transition border rounded-2xl bg-white/10 border-white/10 backdrop-blur-xl hover:bg-white/20">
-
-        <h3 className="font-semibold text-white">
-          Product Integration
-        </h3>
-
-        <p className="mt-2 text-sm text-slate-300">
-          Connected with products, sales and purchase workflows.
-        </p>
-
-      </div>
-
-
-
-      <div className="p-5 transition border rounded-2xl bg-white/10 border-white/10 backdrop-blur-xl hover:bg-white/20">
-
-        <h3 className="font-semibold text-white">
-          Stock Transfers
-        </h3>
-
-        <p className="mt-2 text-sm text-slate-300">
-          Ready for future warehouse transfer operations.
-        </p>
-
-      </div>
-
-
-    </div>
-
-
-  </div>
-
-</div>
-
-      {/* ================= PREMIUM HEADER ================= */}
-<div className="relative p-8 overflow-hidden shadow-2xl rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950">
-
-  {/* Background Glow */}
-  <div className="absolute w-64 h-64 rounded-full -top-20 -right-20 bg-indigo-500/20 blur-3xl" />
-  <div className="absolute w-56 h-56 rounded-full -bottom-20 -left-20 bg-cyan-500/10 blur-3xl" />
-
-
-  <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-
-
-    {/* Left Content */}
-    <div>
-
-      <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 text-xs font-semibold text-indigo-200 border rounded-full bg-white/10 border-white/10">
-        <Warehouse size={14} />
-        INVENTORY CONTROL CENTER
-      </div>
-
-
-      <h1 className="text-4xl font-bold tracking-tight text-white">
-        Warehouse Management
-      </h1>
-
-
-      <p className="max-w-xl mt-3 text-sm leading-6 text-slate-300">
-        Manage storage locations, monitor stock distribution and control
-        inventory movement across your business operations.
-      </p>
-
-
-      {/* Quick Stats */}
-      <div className="flex flex-wrap gap-3 mt-6">
-
-
-        <div className="px-4 py-2 border rounded-xl bg-white/10 border-white/10 backdrop-blur-xl">
-
-          <p className="text-xs text-slate-300">
-            Module
-          </p>
-
-          <p className="font-semibold text-white">
-            Warehouses
-          </p>
-
-        </div>
-
-
-        <div className="px-4 py-2 border rounded-xl bg-white/10 border-white/10 backdrop-blur-xl">
-
-          <p className="text-xs text-slate-300">
-            Tracking
-          </p>
-
-          <p className="font-semibold text-emerald-300">
-            Real-Time
-          </p>
-
-        </div>
-
-
-      </div>
-
-
-    </div>
-
-
-
-    {/* Action */}
-    <button
-      onClick={fetchWarehouses}
-      className="relative flex items-center justify-center gap-2 px-6 py-3 font-semibold transition bg-white shadow-xl rounded-xl text-slate-900 hover:scale-105"
-    >
-
-      <RefreshCcw
-        size={18}
-      />
-
-      Refresh Data
-
-    </button>
-
-
-  </div>
-
-
-</div>
-
-      {/* ================= PREMIUM KPI DASHBOARD ================= */}
-<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-
-  {/* Total Warehouses */}
-  <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-3xl border-slate-200 hover:-translate-y-2 hover:shadow-2xl">
-
-    <div className="absolute w-32 h-32 transition bg-indigo-100 rounded-full -top-10 -right-10 group-hover:scale-125" />
-
-    <div className="relative flex items-start justify-between">
-
-      <div>
-        <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
-          Total Warehouses
-        </p>
-
-        <h2 className="mt-3 text-4xl font-bold text-slate-900">
-          {totalWarehouses}
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-500">
-          Registered storage locations
-        </p>
-      </div>
-
-
-      <div className="flex items-center justify-center text-white shadow-lg w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600">
-        <Warehouse size={28}/>
-      </div>
-
-    </div>
-
-
-    <div className="h-1 mt-6 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" />
-
-  </div>
-
-
-
-  {/* Active Warehouses */}
-  <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-3xl border-slate-200 hover:-translate-y-2 hover:shadow-2xl">
-
-    <div className="absolute w-32 h-32 transition rounded-full -top-10 -right-10 bg-emerald-100 group-hover:scale-125" />
-
-
-    <div className="relative flex items-start justify-between">
-
-      <div>
-
-        <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
-          Active Warehouses
-        </p>
-
-        <h2 className="mt-3 text-4xl font-bold text-slate-900">
-          {activeWarehouses}
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-500">
-          Currently operational locations
-        </p>
-
-      </div>
-
-
-      <div className="flex items-center justify-center text-white shadow-lg w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600">
-
-        <CheckCircle size={28}/>
-
-      </div>
-
-    </div>
-
-
-    <div className="h-1 mt-6 rounded-full bg-gradient-to-r from-emerald-500 to-green-500" />
-
-  </div>
-
-
-
-
-  {/* Last Added */}
-  <div className="relative p-6 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-3xl border-slate-200 hover:-translate-y-2 hover:shadow-2xl">
-
-    <div className="absolute w-32 h-32 transition rounded-full -top-10 -right-10 bg-cyan-100 group-hover:scale-125" />
-
-
-    <div className="relative flex items-start justify-between">
-
-      <div>
-
-        <p className="text-xs font-semibold tracking-wider uppercase text-slate-500">
-          Latest Warehouse
-        </p>
-
-        <h2 className="max-w-[180px] mt-3 text-2xl font-bold truncate text-slate-900">
-          {lastAdded}
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-500">
-          Recently created location
-        </p>
-
-      </div>
-
-
-      <div className="flex items-center justify-center text-white shadow-lg w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600">
-
-        <MapPin size={28}/>
-
-      </div>
-
-    </div>
-
-
-    <div className="h-1 mt-6 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
-
-  </div>
-
-
-</div>
      {/* ================= PREMIUM ADD + SEARCH PANEL ================= */}
-<div className="relative p-6 overflow-hidden bg-white border shadow-xl rounded-3xl border-slate-200">
+<motion.section
+  initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5, delay: 0.14 }}
+  className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-xl"
+>
 
   {/* Header */}
   <div className="flex flex-col gap-3 mb-6 md:flex-row md:items-center md:justify-between">
@@ -842,11 +752,16 @@ export default function Warehouses() {
   </div>
 
 
-</div>
+</motion.section>
 
       {/* ================= PREMIUM WAREHOUSE TABLE ================= */}
 
-<div className="overflow-hidden bg-white border shadow-2xl rounded-3xl border-slate-200">
+<motion.section
+  initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5, delay: 0.2 }}
+  className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-200/70"
+>
 
 
   {/* HEADER */}
@@ -961,7 +876,7 @@ export default function Warehouses() {
 
             <tr
               key={w._id}
-              className={`group border-b transition-all duration-300 hover:bg-indigo-50/40 ${
+              className={`group border-b border-slate-100 transition-all duration-300 hover:bg-cyan-50/60 ${
                 index % 2 === 0
                   ? "bg-white"
                   : "bg-slate-50/40"
@@ -1227,7 +1142,7 @@ export default function Warehouses() {
 
   </div>
 )}
-</div>
+</motion.section>
 </div>
 
   );

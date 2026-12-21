@@ -1,8 +1,9 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
-import { Sparkles, Mail, Copy, Check, RefreshCw, Wand2, AlertTriangle } from "lucide-react";
+import { Mail, Copy, Check, RefreshCw, Wand2, AlertTriangle } from "lucide-react";
 import API from "../services/api";
+import AIExperienceShell from "../components/AIExperienceShell";
 
 const EMAIL_TYPES = [
   "Sales Email",
@@ -62,27 +63,16 @@ export default function AIEmailGenerator() {
   };
 
   return (
-    <div className="min-h-screen p-4 space-y-6 sm:p-6 lg:p-8 bg-gradient-to-b from-slate-100 via-slate-50 to-slate-100">
-      <div className="relative overflow-hidden text-white shadow-xl rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900">
-        <div className="absolute rounded-full -right-24 -top-24 h-72 w-72 bg-indigo-500/20 blur-3xl" />
-        <div className="relative flex items-center gap-4 p-6 sm:p-8">
-          <div className="grid text-white shadow-lg h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 place-items-center">
-            <Mail size={26} />
-          </div>
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 mb-2 text-xs font-semibold tracking-wider uppercase border rounded-full border-white/10 bg-white/10 backdrop-blur">
-              <Sparkles size={13} /> AI Tools
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">AI Email Generator</h1>
-            <p className="mt-1 text-sm text-slate-300">
-              Draft sales, follow-up, proposal and thank-you emails in seconds.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="p-6 space-y-5 bg-white border shadow-sm rounded-3xl border-slate-200 lg:col-span-2">
+    <AIExperienceShell
+      icon={Mail}
+      eyebrow="Sales correspondence"
+      title="AI Email Generator"
+      description="Draft clear, ready-to-send B2B emails for the next step in a customer conversation."
+      introduction="Choose an email intent, describe the recipient and context, then tune the tone. Generated copy includes a subject line and a clear call to action."
+      capabilities={["Five sales email types", "Context-aware drafting", "Subject and call to action"]}
+    >
+      <div className="ai-workspace-grid grid gap-6 lg:grid-cols-5">
+        <div className="ai-workspace-card p-6 space-y-5 bg-white border shadow-sm rounded-3xl border-slate-200 lg:col-span-2">
           <Field label="Email Type">
             <select value={type} onChange={(e) => setType(e.target.value)} className={INPUT}>
               {EMAIL_TYPES.map((t) => (<option key={t} value={t}>{t}</option>))}
@@ -128,7 +118,7 @@ export default function AIEmailGenerator() {
           </button>
         </div>
 
-        <div className="p-6 bg-white border shadow-sm rounded-3xl border-slate-200 lg:col-span-3">
+        <div className="ai-workspace-card p-6 bg-white border shadow-sm rounded-3xl border-slate-200 lg:col-span-3">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-semibold text-slate-900">Generated Email</h3>
             {result && !loading && (
@@ -186,7 +176,7 @@ export default function AIEmailGenerator() {
           )}
         </div>
       </div>
-    </div>
+    </AIExperienceShell>
   );
 }
 

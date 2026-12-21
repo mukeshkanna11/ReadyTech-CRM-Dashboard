@@ -28,6 +28,7 @@ import {
   Mail,
   MessageSquare,
   TrendingUp,
+  ArrowRight,
   User,
   SlidersHorizontal,
   ArrowLeftRight,
@@ -51,8 +52,16 @@ import ThemeSelector from "../components/ThemeSelector";
    DASHBOARD LAYOUT
 ========================================================= */
 export default function DashboardLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const collapseSidebarOnSmallScreens = () => {
+      if (window.innerWidth < 768) setSidebarOpen(false);
+    };
+    window.addEventListener("resize", collapseSidebarOnSmallScreens);
+    return () => window.removeEventListener("resize", collapseSidebarOnSmallScreens);
+  }, []);
 
   /* A Shopify approval that arrived while signed out: resume it after login */
   useEffect(() => {
@@ -67,16 +76,18 @@ export default function DashboardLayout() {
       <Sidebar open={sidebarOpen} />
 
       <div
-        className={`flex flex-col flex-1 transition-all duration-300 ${
+        className={`flex min-w-0 flex-col flex-1 transition-all duration-300 ${
           sidebarOpen ? "ml-[270px]" : "ml-20"
         }`}
       >
         <Topbar onMenu={() => setSidebarOpen(!sidebarOpen)} />
 
-        <main className="relative flex-1 p-4 overflow-y-auto md:p-6">
-          <PageTransition>
-            <Outlet />
-          </PageTransition>
+        <main className="relative min-w-0 flex-1 p-4 overflow-y-auto md:p-6">
+          <MotionConfig reducedMotion="user">
+            <PageTransition>
+              <Outlet />
+            </PageTransition>
+          </MotionConfig>
         </main>
       </div>
 
@@ -289,7 +300,10 @@ function NavGroup({ open, theme = "core", title, icon: Icon, items, expanded, on
     <div className="pt-4 mt-4 border-t border-white/10">
       <button
         onClick={onToggle}
-        className="group flex items-center w-full gap-2 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 transition whitespace-nowrap rounded-lg hover:text-slate-200 active:scale-[0.98]"
+        aria-expanded={expanded}
+        className={`group flex items-center w-full gap-2 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 transition whitespace-nowrap rounded-lg hover:text-slate-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 ${
+          theme === "ai" ? "hover:bg-gradient-to-r hover:from-violet-500/10 hover:to-cyan-400/5" : ""
+        }`}
       >
         <Icon size={14} className={`shrink-0 transition-colors duration-200 ${t.header}`} />
         <span>{title}</span>
@@ -336,6 +350,7 @@ function NavItem({ to, icon: Icon, label, open, soon, theme = "core" }) {
       title={label}
       className={({ isActive }) =>
         `rt-nav-item group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-[background-color,color,transform] duration-200 whitespace-nowrap active:scale-[0.98]
+        ${theme === "ai" ? "border border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:bg-white/10 hover:border-violet-300/20 hover:bg-gradient-to-r hover:from-violet-500/15 hover:via-indigo-500/10 hover:to-cyan-400/5 hover:shadow-[0_0_22px_rgba(103,232,249,0.08)] motion-reduce:transition-none" : ""}
         ${isActive ? "text-white" : "text-slate-300 hover:bg-white/[0.07] hover:text-white"}
         ${!open && "justify-center"}`
       }
@@ -347,7 +362,14 @@ function NavItem({ to, icon: Icon, label, open, soon, theme = "core" }) {
             size={20}
             className={`relative shrink-0 rt-nav-icon transition-[transform,color] duration-200 ${isActive ? t.icon : t.hover}`}
           />
-          {open && <span className="relative text-sm truncate">{label}</span>}
+          {open && <span className="relative min-w-0 text-sm truncate">{label}</span>}
+          {!open && theme === "ai" && (
+            <ArrowRight
+              size={13}
+              aria-hidden="true"
+              className="absolute right-1 text-cyan-100 opacity-0 transition-[transform,opacity] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+            />
+          )}
         </>
       )}
     </NavLink>
@@ -373,6 +395,7 @@ function NavSubItem({ to, icon: Icon, label, soon, theme = "core" }) {
       title={label}
       className={({ isActive }) =>
         `rt-nav-item group relative flex items-center gap-3 px-3 py-2 ml-4 rounded-lg text-sm transition-[background-color,color,transform] duration-200 whitespace-nowrap active:scale-[0.98]
+        ${theme === "ai" ? `rt-nav-ai-item border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:bg-white/10 hover:border-violet-300/25 hover:bg-gradient-to-r hover:from-violet-500/20 hover:via-indigo-500/10 hover:to-cyan-400/10 hover:shadow-[0_0_20px_rgba(103,232,249,0.1)] motion-reduce:transition-none ${isActive ? "border-violet-300/30 bg-gradient-to-r from-violet-500/20 via-indigo-500/10 to-cyan-400/10 shadow-[inset_0_0_0_1px_rgba(196,181,253,0.12)]" : "border-transparent"}` : ""}
         ${isActive ? "text-white" : "text-slate-300 hover:bg-white/[0.07] hover:text-white"}`
       }
     >
@@ -383,7 +406,16 @@ function NavSubItem({ to, icon: Icon, label, soon, theme = "core" }) {
             size={16}
             className={`relative shrink-0 rt-nav-icon transition-[transform,color] duration-200 ${isActive ? t.icon : t.hover}`}
           />
-          <span className="relative truncate">{label}</span>
+          <span className="relative min-w-0 truncate">{label}</span>
+          {theme === "ai" && (
+            <ArrowRight
+              size={14}
+              aria-hidden="true"
+              className={`relative ml-auto shrink-0 text-cyan-300/60 transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-cyan-100 group-focus-visible:translate-x-1 motion-reduce:transition-none motion-reduce:transform-none ${
+                isActive ? "translate-x-0.5 text-cyan-100" : ""
+              }`}
+            />
+          )}
         </>
       )}
     </NavLink>

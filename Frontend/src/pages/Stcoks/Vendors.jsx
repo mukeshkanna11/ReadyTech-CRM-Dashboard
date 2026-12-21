@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Truck,
   Plus,
@@ -15,6 +16,7 @@ import API from "../../services/api";
 import toast from "react-hot-toast";
 
 export default function Vendors() {
+  const shouldReduceMotion = useReducedMotion();
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
@@ -115,129 +117,161 @@ export default function Vendors() {
   /* ================= UI ================= */
   return (
     <div className="space-y-4">
-      {/* ================= PREMIUM HEADER ================= */}
-<div className="relative p-6 overflow-hidden border shadow-xl rounded-2xl border-slate-200 bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 dark:border-slate-700">
 
-  {/* Background Decorations */}
-  <div className="absolute w-48 h-48 rounded-full -right-16 -top-16 bg-white/10 blur-3xl"></div>
-  <div className="absolute w-40 h-40 rounded-full -bottom-20 left-20 bg-cyan-400/20 blur-3xl"></div>
 
-  <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-
-    {/* Left */}
-    <div className="flex items-center gap-4">
-
-      <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-white/20">
-        <Truck size={30} className="text-white" />
-      </div>
-
-      <div>
-
-        <div className="flex items-center gap-3">
-
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            Vendor Management
-          </h1>
-
-          <span className="px-3 py-1 text-xs font-semibold border rounded-full bg-emerald-400/20 text-emerald-100 border-emerald-300/30">
-            Active
-          </span>
-
-        </div>
-
-        <p className="max-w-xl mt-2 text-sm text-indigo-100">
-          Manage suppliers, procurement partners, purchase history,
-          vendor performance, and business relationships from one place.
-        </p>
-
-        <div className="flex flex-wrap gap-2 mt-4">
-
-          <div className="px-3 py-1 text-xs text-white rounded-full bg-white/10 backdrop-blur">
-            {vendors.length} Vendors
-          </div>
-
-          <div className="px-3 py-1 text-xs text-white rounded-full bg-white/10 backdrop-blur">
-            {active} Active
-          </div>
-
-          <div className="px-3 py-1 text-xs text-white rounded-full bg-white/10 backdrop-blur">
-            {incomplete} Pending
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    {/* Right Buttons */}
-    <div className="flex flex-wrap items-center gap-3">
-
-      <button
-        onClick={fetchVendors}
-        className="flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-medium text-white backdrop-blur transition hover:bg-white/25"
+      {/* ================= PROCUREMENT ATELIER / VENDOR PORTFOLIO ================= */}
+      <motion.section
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="relative overflow-hidden rounded-[28px] border border-[#DCE7DE] bg-[#F5F7F1] p-6 text-[#173B2D] shadow-sm sm:p-9"
       >
-        <RefreshCcw size={16} />
-        Refresh
-      </button>
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#C9DDC7]/60 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-[#E9D9BF]/60 blur-3xl" />
 
-      <button
-        onClick={resetForm}
-        className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-indigo-700 shadow-lg transition hover:scale-105"
+        <div className="relative z-10 grid gap-8 xl:grid-cols-[1.15fr_.85fr] xl:items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#BFD3C1] bg-white/75 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#47745A]">
+              <span className="h-2 w-2 rounded-full bg-[#3D9A68]" />
+              Procurement · Partner directory
+            </div>
+
+            <h1 className="mt-5 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight text-[#173B2D] sm:text-5xl">
+              Better partners.
+              <span className="block font-serif font-medium italic text-[#65906B]">
+                Stronger business.
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-xl text-sm leading-7 text-[#637568] sm:text-base">
+              Your supplier relationships deserve more than a spreadsheet.
+              Keep vendor contacts, availability and procurement records organized
+              in one beautifully simple workspace.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button
+                onClick={resetForm}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#194B37] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#194B37]/15 transition duration-300 hover:-translate-y-1 hover:bg-[#236347]"
+              >
+                <Plus size={17} />
+                Create Vendor Profile
+              </button>
+              <button
+                onClick={fetchVendors}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#C9D8CA] bg-white/80 px-5 py-3 text-sm font-semibold text-[#315A43] transition hover:border-[#7EA889] hover:bg-white disabled:opacity-50"
+              >
+                <RefreshCcw size={16} className={loading ? "animate-spin" : ""} />
+                Sync Directory
+              </button>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#D9E4D8] pt-5">
+              <div>
+                <p className="text-2xl font-black tabular-nums text-[#194B37]">{total}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#829184]">Supplier profiles</p>
+              </div>
+              <div className="h-9 w-px bg-[#D5E0D4]" />
+              <div>
+                <p className="text-2xl font-black tabular-nums text-[#39815A]">{active}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#829184]">Available partners</p>
+              </div>
+              <div className="h-9 w-px bg-[#D5E0D4]" />
+              <div>
+                <p className="text-2xl font-black tabular-nums text-[#B77A3C]">{incomplete}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#829184]">Profiles to complete</p>
+              </div>
+            </div>
+          </div>
+
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, x: 22 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.15, duration: 0.65 }}
+            className="relative mx-auto w-full max-w-[440px]"
+          >
+            <div className="overflow-hidden rounded-[24px] border border-[#E1E8DD] bg-white p-5 shadow-[0_24px_70px_-35px_rgba(35,73,49,.35)] sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#8A9A8B]">Your procurement desk</p>
+                  <h2 className="mt-1 text-xl font-black tracking-tight text-[#1B4431]">Partner overview</h2>
+                </div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF2E8] text-[#3D7650]">
+                  <Truck size={22} />
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-2xl bg-[#F4F7F1] p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#66796A]">Supplier availability</span>
+                  <span className="rounded-full bg-[#DCEEDF] px-2.5 py-1 text-[10px] font-bold text-[#34734B]">LIVE STATUS</span>
+                </div>
+                <div className="mt-4 flex items-end gap-2">
+                  <span className="text-4xl font-black tracking-tight text-[#194B37]">{total ? Math.round((active / total) * 100) : 0}%</span>
+                  <span className="pb-1 text-xs font-medium text-[#849285]">profile availability</span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#DDE7DA]">
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { width: 0 }}
+                    animate={{ width: `${total ? (active / total) * 100 : 0}%` }}
+                    transition={{ duration: 1, delay: 0.25, ease: "easeOut" }}
+                    className="h-full rounded-full bg-gradient-to-r from-[#3D8B5A] to-[#8BAE72]"
+                  />
+                </div>
+                <p className="mt-2 text-[10px] text-[#829184]">Based on vendor contact information</p>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-[#E8EDE5] p-4">
+                  <div className="flex items-center gap-2 text-[#568261]"><CheckCircle size={15}/><span className="text-[10px] font-bold uppercase tracking-wider">Active</span></div>
+                  <p className="mt-2 text-2xl font-black text-[#244C35]">{active}</p>
+                  <p className="mt-1 text-[10px] text-[#8A978B]">With contact details</p>
+                </div>
+                <div className="rounded-2xl border border-[#EEE5D9] bg-[#FFFCF7] p-4">
+                  <div className="flex items-center gap-2 text-[#B17A43]"><AlertCircle size={15}/><span className="text-[10px] font-bold uppercase tracking-wider">Pending</span></div>
+                  <p className="mt-2 text-2xl font-black text-[#76512F]">{incomplete}</p>
+                  <p className="mt-1 text-[10px] text-[#A39482]">Need contact details</p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#194B37] px-4 py-3 text-white">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10"><Package size={17}/></div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold">Supplier records</p>
+                  <p className="mt-0.5 text-[10px] text-white/65">One directory. Clear relationships.</p>
+                </div>
+                <span className="text-lg text-[#B9D6B0]">✳</span>
+              </div>
+            </div>
+            <motion.div
+              animate={shouldReduceMotion ? {} : { y: [0, -5, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute -left-3 top-24 hidden rounded-xl border border-[#DDE7D9] bg-white px-3 py-2 shadow-lg sm:block"
+            >
+              <p className="text-[9px] font-bold uppercase tracking-wider text-[#849184]">Directory health</p>
+              <p className="mt-1 text-xs font-extrabold text-[#34734B]">● Operational</p>
+            </motion.div>
+          </motion.div>
+        </div>
+      </motion.section>
+
+
+      {/* ================= SUPPLIER PORTFOLIO METRICS ================= */}
+      <motion.div
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: {},
+          show: { transition: { staggerChildren: shouldReduceMotion ? 0 : 0.09 } }
+        }}
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <Plus size={16} />
-        Add Vendor
-      </button>
-
-    </div>
-
-  </div>
-</div>
-
-      {/* ================= PREMIUM STATS ================= */}
-<div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-  <PremiumStat
-    title="Total Vendors"
-    value={total}
-    subtitle="Registered suppliers"
-    icon={Truck}
-    color="from-indigo-500 to-violet-600"
-    iconBg="bg-indigo-100 text-indigo-600"
-    trend="+12%"
-  />
-
-  <PremiumStat
-    title="Active Vendors"
-    value={active}
-    subtitle="Currently available"
-    icon={CheckCircle}
-    color="from-emerald-500 to-green-600"
-    iconBg="bg-emerald-100 text-emerald-600"
-    trend="+8%"
-  />
-
-  <PremiumStat
-    title="Pending Setup"
-    value={incomplete}
-    subtitle="Incomplete profiles"
-    icon={AlertCircle}
-    color="from-amber-500 to-orange-500"
-    iconBg="bg-amber-100 text-amber-600"
-    trend="-2%"
-  />
-
-  <PremiumStat
-    title="Products Supplied"
-    value={vendors.reduce((sum, v) => sum + (v.productsCount || 0), 0)}
-    subtitle="Across all vendors"
-    icon={Package}
-    color="from-cyan-500 to-sky-600"
-    iconBg="bg-cyan-100 text-cyan-600"
-    trend="+15%"
-  />
-
-</div>
+        <PremiumStat title="Total Vendors" value={total} subtitle="Registered suppliers" icon={Truck} color="from-[#315F45] to-[#83A77B]" iconBg="bg-[#EAF2E8] text-[#39704D]" trend="+12%" />
+        <PremiumStat title="Active Vendors" value={active} subtitle="Currently available" icon={CheckCircle} color="from-[#39815A] to-[#9ABF8B]" iconBg="bg-[#E7F2E7] text-[#39815A]" trend="+8%" />
+        <PremiumStat title="Pending Setup" value={incomplete} subtitle="Incomplete profiles" icon={AlertCircle} color="from-[#B77A3C] to-[#E0B878]" iconBg="bg-[#FBF0E1] text-[#B77A3C]" trend="-2%" />
+        <PremiumStat title="Products Supplied" value={vendors.reduce((sum, v) => sum + (v.productsCount || 0), 0)} subtitle="Across all vendors" icon={Package} color="from-[#527B83] to-[#9ABFC0]" iconBg="bg-[#E8F1F0] text-[#527B83]" trend="+15%" />
+      </motion.div>
 
       {/* ================= PREMIUM ACTION BAR ================= */}
 <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900">
@@ -697,52 +731,39 @@ function PremiumStat({
   iconBg,
   trend,
 }) {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
-    <div className="relative p-5 overflow-hidden transition-all duration-300 bg-white border shadow-sm group rounded-2xl border-slate-200 hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900">
-
-      {/* Top Gradient */}
-      <div
-        className={`absolute left-0 top-0 h-1 w-full bg-gradient-to-r ${color}`}
-      />
-
-      <div className="flex items-start justify-between">
-
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 18 },
+        show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } }
+      }}
+      whileHover={{ y: -5 }}
+      className="group relative overflow-hidden rounded-2xl border border-[#E3E9E0] bg-white p-5 shadow-[0_8px_30px_-22px_rgba(35,73,49,.35)] transition-shadow hover:shadow-[0_18px_40px_-24px_rgba(35,73,49,.3)]"
+    >
+      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${color}`} />
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-slate-500">
-            {title}
-          </p>
-
-          <h2 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+          <p className="text-xs font-bold text-[#78877A]">{title}</p>
+          <motion.p
+            key={String(value)}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 7 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-3 text-3xl font-black tracking-tight text-[#234532] tabular-nums"
+          >
             {value}
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500">
-            {subtitle}
-          </p>
+          </motion.p>
+          <p className="mt-1 text-[11px] text-[#929D91]">{subtitle}</p>
         </div>
-
-
-        <div
-          className={`rounded-2xl p-4 ${iconBg}`}
-        >
-          <Icon size={24} />
+        <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${iconBg} transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110`}>
+          <Icon size={21} />
         </div>
-
       </div>
-
-
-      <div className="flex items-center justify-between mt-5">
-
-        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">
-          {trend}
-        </span>
-
-        <span className="text-xs text-slate-400">
-          This Month
-        </span>
-
+      <div className="mt-5 flex items-center justify-between border-t border-[#EEF1EB] pt-3">
+        <span className="rounded-full bg-[#EDF5EC] px-2.5 py-1 text-[10px] font-extrabold text-[#4A8056]">{trend}</span>
+        <span className="text-[10px] font-medium text-[#9AA49A]">This Month</span>
       </div>
-
-    </div>
+    </motion.div>
   );
 }
