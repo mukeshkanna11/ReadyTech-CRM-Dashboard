@@ -38,6 +38,7 @@ import { Cloud, AtSign } from "lucide-react";
 import ChatSupportWidget from "../components/ChatSupportWidget";
 import { peekShopifyReturn } from "../components/shopify/shopifyReturn";
 import RtsAssistantWidget from "../components/RtsAssistantWidget";
+import { isIntegrationLauncherPath } from "../components/integrationLauncherRoutes";
 import {
   getMyProfile,
   getNotifications,
@@ -54,6 +55,8 @@ import ThemeSelector from "../components/ThemeSelector";
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const reserveMobileLauncherRail = isIntegrationLauncherPath(pathname);
 
   useEffect(() => {
     const collapseSidebarOnSmallScreens = () => {
@@ -82,7 +85,11 @@ export default function DashboardLayout() {
       >
         <Topbar onMenu={() => setSidebarOpen(!sidebarOpen)} />
 
-        <main className="relative min-w-0 flex-1 p-4 overflow-y-auto md:p-6">
+        <main
+          className={`relative min-w-0 flex-1 p-4 overflow-y-auto md:p-6 ${
+            reserveMobileLauncherRail ? "max-[640px]:pr-14" : ""
+          }`}
+        >
           <MotionConfig reducedMotion="user">
             <PageTransition>
               <Outlet />

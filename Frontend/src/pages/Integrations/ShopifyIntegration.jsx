@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { ShoppingBag, ShieldCheck, RefreshCw, Receipt } from "lucide-react";
+import { RefreshCw, Receipt } from "lucide-react";
 import API from "../../services/api";
-import { Badge, Button, Card, ConfirmDialog, Notice, SkeletonCard } from "../../components/shopify/ui";
+import { Button, Card, ConfirmDialog, Notice, SkeletonCard } from "../../components/shopify/ui";
 import { ago, errorText } from "../../components/shopify/format";
 import WebhookEventsCard from "../../components/shopify/WebhookEventsCard";
 import InventoryCard from "../../components/shopify/InventoryCard";
@@ -11,6 +11,7 @@ import { clearShopifyReturn, markConnectIntent, takeConnectIntent } from "../../
 import { normalizeShopInput } from "../../components/shopify/storeInput";
 import ConnectCard from "../../components/shopify/ConnectCard";
 import StoreOverview from "../../components/shopify/StoreOverview";
+import IntegrationExperience from "../../components/integrations/IntegrationExperience";
 
 /* =========================================================
    SHOPIFY INTEGRATION — this workspace's own Shopify store
@@ -219,34 +220,30 @@ export default function ShopifyIntegration() {
 
   const inbox = data?.inbox;
   const orders = data?.orders;
+  const connection = state !== "ready"
+    ? undefined
+    : active
+    ? { label: "Connected", tone: "connected" }
+    : conn?.status === "error"
+    ? { label: "Reconnect required", tone: "warning" }
+    : { label: "Not connected", tone: "neutral" };
 
   return (
-    <div className="max-w-6xl pb-10 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 p-5 bg-white border shadow-sm sm:p-6 sm:flex-row sm:items-center rounded-2xl border-slate-200">
-        <div className="grid w-12 h-12 text-white rounded-xl place-items-center shrink-0 bg-[#5E8E3E]">
-          <ShoppingBag size={22} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">Shopify</h1>
-            {state === "ready" && <Badge tone={active ? "green" : conn?.status === "error" ? "amber" : "slate"}>{active ? "Connected" : conn?.status === "error" ? "Reconnect required" : "Not connected"}</Badge>}
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Bring your store's orders and products into ReadyTech CRM &amp; ERP, and keep Shopify stock in step with your warehouse.
-          </p>
-          <p className="flex items-center gap-1.5 mt-2 text-xs text-slate-500">
-            <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
-            Connected through Shopify's secure approval — your Shopify password is never shared and access keys are stored encrypted.
-          </p>
-        </div>
-        {state === "ready" && conn && (
-          <div className="flex items-center gap-2 sm:flex-col sm:items-end">
-            <Button icon={RefreshCw} onClick={() => refreshAll()} disabled={!!busy} className="px-3 py-1.5 text-xs">Refresh</Button>
-            <span className="text-xs text-slate-400">Updated {ago(updatedAt)} · auto every minute</span>
-          </div>
+    <div className="w-full min-w-0 pb-10 space-y-6">
+      <IntegrationExperience
+        provider="shopify"
+        connection={connection}
+        statusDetail={state === "loading"
+          ? "Checking store connection…"
+          : state === "error"
+          ? "Store status is unavailable."
+          : conn
+          ? `Updated ${ago(updatedAt)} · status refreshes automatically every minute`
+          : undefined}
+        actions={state === "ready" && conn && (
+          <Button icon={RefreshCw} onClick={() => refreshAll()} disabled={!!busy} className="px-3 py-1.5 text-xs">Refresh</Button>
         )}
-      </div>
+      />
 
       {banner && (
         <Notice type={banner.type} action={<button onClick={() => setBanner(null)} className="text-xs font-semibold opacity-70 hover:opacity-100">Dismiss</button>}>

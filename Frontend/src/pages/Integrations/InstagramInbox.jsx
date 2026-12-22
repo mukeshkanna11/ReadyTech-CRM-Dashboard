@@ -12,6 +12,7 @@ import {
   disconnectInstagram,
   reconnectInstagramPage,
 } from "../../services/metaService";
+import IntegrationExperience from "../../components/integrations/IntegrationExperience";
 
 /* =========================================================
    INSTAGRAM INBOX — shared inbox UI locked to Instagram DMs,
@@ -95,15 +96,42 @@ export default function InstagramInbox() {
 
   /* Not confirmed connected by the backend: no list, filters, previews or
      chat panel — only the connect state. History stays in the database. */
+  const connection = !ig
+    ? undefined
+    : ig.connected
+    ? { label: "Connected", tone: "connected" }
+    : ig.expired
+    ? { label: "Reconnect required", tone: "warning" }
+    : ig.source
+    ? { label: "Status needs verification", tone: "warning" }
+    : { label: "Not connected", tone: "neutral" };
+  const statusDetail = ig?.connected
+    ? ig.lastInboundAt
+      ? `Last DM ${new Date(ig.lastInboundAt).toLocaleString()}`
+      : ig.webhookSubscribed
+      ? "Webhook subscribed · waiting for the first DM"
+      : undefined
+    : undefined;
+
   if (!ig || !ig.connected) {
-    return <DisconnectedState ig={ig} loading={!ig && !loadFailed} busy={busy} error={error}
-      onConnect={ig ? connect : load} onCheck={check} />;
+    return (
+      <div className="space-y-6">
+        <IntegrationExperience provider="instagram" connection={connection} statusDetail={statusDetail} />
+        <DisconnectedState ig={ig} loading={!ig && !loadFailed} busy={busy} error={error}
+          onConnect={ig ? connect : load} onCheck={check} />
+      </div>
+    );
   }
 
-  return <WhatsAppInbox channel="instagram" refreshKey={refreshKey} banner={<ConnectionBanner ig={ig} busy={busy} onConnect={connect}
-    onCheck={check}
-    onSubscribe={() => run("sub", subscribeInstagram, "Webhook subscribed")}
-    onDisconnect={() => window.confirm("Disconnect this workspace's Instagram account?") && run("disc", disconnectInstagram, "Instagram disconnected")} />} />;
+  return (
+    <div className="space-y-6">
+      <IntegrationExperience provider="instagram" connection={connection} statusDetail={statusDetail} />
+      <WhatsAppInbox channel="instagram" refreshKey={refreshKey} banner={<ConnectionBanner ig={ig} busy={busy} onConnect={connect}
+        onCheck={check}
+        onSubscribe={() => run("sub", subscribeInstagram, "Webhook subscribed")}
+        onDisconnect={() => window.confirm("Disconnect this workspace's Instagram account?") && run("disc", disconnectInstagram, "Instagram disconnected")} />} />
+    </div>
+  );
 }
 
 

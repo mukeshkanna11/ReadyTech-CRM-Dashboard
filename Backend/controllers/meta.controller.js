@@ -23,6 +23,10 @@ import {
 } from "../services/meta/instagramLogin.service.js";
 import { usesPlatformCredentials } from "../utils/workspaceContext.js";
 import { processWebhookPayload as processInstagramWebhook } from "../services/meta/instagram.service.js";
+import {
+  sanitizeDiagnosticMessage,
+  logInstagramDiagnostic,
+} from "../services/meta/inbox.service.js";
 import { wantsAppReturn, stateWantsApp, appRedirect } from "../utils/appReturn.js";
 
 /* =========================================================
@@ -360,18 +364,27 @@ export const receiveInstagramWebhook = async (req, res) => {
   const payload = req.body;
 
   // Payload only — no tokens, app secret or env values are logged.
-  console.log("[IG-WEBHOOK] received", new Date().toISOString());
-
-  if (process.env.NODE_ENV !== "production") {
-    console.log("[IG-WEBHOOK] body:", JSON.stringify(payload));
-  }
+  logInstagramDiagnostic("webhook_received", {
+    objectType: typeof payload?.object === "string" ? payload.object : "unknown",
+  });
 
   try {
     const result = await processInstagramWebhook(payload, { trusted: true });
 
     console.log("[IG-WEBHOOK] processed", JSON.stringify(result));
   } catch (error) {
-    console.error("Instagram webhook processing error:", error.message);
+    const sensitiveValues = (payload?.entry || []).flatMap((entry) => [
+      entry?.id,
+      ...(entry?.messaging || []).flatMap((event) => [
+        event?.sender?.id,
+        event?.recipient?.id,
+        event?.message?.text,
+      ]),
+    ]);
+    console.error(
+      "Instagram webhook processing error:",
+      sanitizeDiagnosticMessage(error.message, sensitiveValues)
+    );
   }
 };
 

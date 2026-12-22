@@ -48,10 +48,10 @@ export const getInstagramConfig = () => {
   return { ...config, missing, configured: missing.length === 0 };
 };
 
-const fail = (message, status = 400, code = null) =>
-  Object.assign(new Error(message), { status, code });
+const fail = (message, status = 400, code = null, details = {}) =>
+  Object.assign(new Error(message), { status, code, ...details });
 
-const igFetch = async (path, { token, method = "GET", params, body, base } = {}) => {
+const igFetch = async (path, { token, method = "GET", params, body, base, withStatus = false } = {}) => {
   const { apiVersion } = getInstagramConfig();
   const url = new URL(base || `${IG_GRAPH}/${apiVersion}/${String(path).replace(/^\/+/, "")}`);
   Object.entries(params || {}).forEach(([k, v]) => v != null && url.searchParams.set(k, v));
@@ -69,9 +69,13 @@ const igFetch = async (path, { token, method = "GET", params, body, base } = {})
 
   if (!res.ok || err) {
     // Never include the token in errors/logs
-    throw fail(explainMetaError(err, `Instagram API request failed (${res.status})`), 400, err?.code ?? null);
+    throw fail(explainMetaError(err, `Instagram API request failed (${res.status})`), 400, err?.code ?? null, {
+      providerStatus: res.status,
+      metaErrorType: err?.type ?? null,
+      metaErrorSubcode: err?.error_subcode ?? null,
+    });
   }
-  return data;
+  return withStatus ? { data, status: res.status } : data;
 };
 
 /* Active workspace's Instagram token. Workspace token first; the env
@@ -373,6 +377,7 @@ export const sendInstagramLoginMessage = async (token, recipientId, text) =>
     token,
     method: "POST",
     body: { recipient: { id: recipientId }, message: { text } },
+    withStatus: true,
   });
 
 /* Customer name/username (User Profile API; allowed once they messaged) */

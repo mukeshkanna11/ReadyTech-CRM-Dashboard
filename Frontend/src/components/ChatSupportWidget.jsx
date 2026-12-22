@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Brain,
   X,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { submitEnquiry } from "../services/chatSupport";
+import { isIntegrationLauncherPath } from "./integrationLauncherRoutes";
 
 /* ======================================================
    DEFAULT FORM
@@ -74,7 +76,16 @@ const isValidEmail = (email) => {
 ====================================================== */
 
 export default function ChatSupportWidget() {
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const useCompactMobilePosition = [
+    "/ai/content-generator",
+    "/ai/seo-tool",
+    "/ai/email-generator",
+    "/ai/customer-communication",
+    "/ai/sales-recommendations",
+  ].includes(pathname);
+  const useIntegrationLauncherPosition = isIntegrationLauncherPath(pathname);
 
   const [form, setForm] = useState(INITIAL_FORM);
 
@@ -243,7 +254,15 @@ export default function ChatSupportWidget() {
         onClick={() => setOpen(true)}
         title="Contact ReadyTech"
         aria-label="Open contact form"
-        className="fixed z-40 flex items-center justify-center text-white transition rounded-full shadow-xl  bottom-6 right-6 h-14 w-14 bg-gradient-to-br from-indigo-600 to-violet-600 hover:scale-105 active:scale-95"
+        className={`fixed z-40 flex items-center justify-center text-white transition rounded-full shadow-xl h-14 w-14 bg-gradient-to-br from-indigo-600 to-violet-600 hover:scale-105 active:scale-95 ${
+          useIntegrationLauncherPosition
+            ? "top-[76px] right-4 bottom-auto max-[640px]:right-2 max-[640px]:h-12 max-[640px]:w-12"
+            : `bottom-6 right-6 ${
+                useCompactMobilePosition
+                  ? "max-[640px]:top-[76px] max-[640px]:right-4 max-[640px]:bottom-auto"
+                  : ""
+              }`
+        }`}
       >
         <Brain size={24} />
 

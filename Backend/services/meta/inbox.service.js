@@ -17,6 +17,7 @@ import {
   fbGet,
 } from "./instagramLogin.service.js";
 import { decryptToken } from "./tokenVault.js";
+import { SOCIAL_AUTO_REPLY } from "./autoReply.js";
 
 /* =========================================================
    UNIFIED INBOX — Instagram DM + Facebook Messenger threads
@@ -26,6 +27,24 @@ import { decryptToken } from "./tokenVault.js";
 ========================================================= */
 
 const THREAD_PREFIX = { instagram: "ig", messenger: "fb" };
+
+export const logInstagramDiagnostic = (event, details) => {
+  if (process.env.META_WEBHOOK_DIAGNOSTICS !== "true") return;
+  console.info("[IG-AUTO-REPLY]", JSON.stringify({ event, ...details }));
+};
+
+export const sanitizeDiagnosticMessage = (message, redact = []) => {
+  let safe = String(message || "Send failed");
+  for (const value of redact) {
+    if (value) safe = safe.split(String(value)).join("[redacted]");
+  }
+  return safe
+    .replace(/\bBearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\b(?:EA|IG)[A-Za-z0-9._-]{16,}\b/gi, "[redacted]")
+    .replace(/\b\d{10,}\b/g, "[id]")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]{2,}/g, "[email]")
+    .slice(0, 240);
+};
 
 /* Workspace that connected this Instagram account / Facebook Page.
    `legacyDefault`: unknown ids fall back to the default workspace
@@ -72,8 +91,27 @@ export const recordSocialInbound = async ({
   sentAt,
   leadId = null,
 }) => {
-  if (!senderId || (!text && !attachments.length)) return { skipped: "empty" };
+  const messageIdPresent = Boolean(mid);
+  if (!senderId || (!text && !attachments.length)) {
+    if (channel === "instagram") {
+      logInstagramDiagnostic("auto_reply_eligibility", {
+        direction: "inbound",
+        messageIdPresent,
+        eligible: false,
+        skipReason: "empty_message",
+      });
+    }
+    return { skipped: "empty" };
+  }
   if (mid && (await WhatsAppMessage.exists({ messageId: mid }))) {
+    if (channel === "instagram") {
+      logInstagramDiagnostic("auto_reply_eligibility", {
+        direction: "inbound",
+        messageIdPresent,
+        eligible: false,
+        skipReason: "duplicate_message",
+      });
+    }
     return { skipped: "duplicate" };
   }
 
@@ -132,7 +170,17 @@ export const recordSocialInbound = async ({
       meta: attachments.length ? { attachments } : null,
     });
   } catch (error) {
-    if (error?.code === 11000) return { skipped: "duplicate" };
+    if (error?.code === 11000) {
+      if (channel === "instagram") {
+        logInstagramDiagnostic("auto_reply_eligibility", {
+          direction: "inbound",
+          messageIdPresent,
+          eligible: false,
+          skipReason: "duplicate_message",
+        });
+      }
+      return { skipped: "duplicate" };
+    }
     throw error;
   }
 
@@ -144,11 +192,58 @@ export const recordSocialInbound = async ({
   if (conversation.status === "Closed") conversation.status = "Open";
   await conversation.save();
 
-  // Webhook health for the connection status page
-  await MetaConnection.updateOne(
-    { key: metaKeyFor() },
-    { $set: { [`${channel === "instagram" ? "instagram" : "facebookPage"}.lastInboundAt`]: timestamp } }
-  );
+  // Connection health is auxiliary; its failure must not block a reply after
+  // the inbound message has already been persisted.
+  try {
+    await MetaConnection.updateOne(
+      { key: metaKeyFor() },
+      { $set: { [`${channel === "instagram" ? "instagram" : "facebookPage"}.lastInboundAt`]: timestamp } }
+    );
+  } catch (error) {
+    if (channel === "instagram") {
+      console.error(
+        "[IG-WEBHOOK] health update failed:",
+        sanitizeDiagnosticMessage(error.message)
+      );
+    } else {
+      throw error;
+    }
+  }
+
+  const autoReplyEligible = Boolean(mid) && (channel === "instagram" || channel === "messenger");
+  if (channel === "instagram") {
+    logInstagramDiagnostic("auto_reply_eligibility", {
+      direction: "inbound",
+      messageIdPresent,
+      eligible: autoReplyEligible,
+      skipReason: autoReplyEligible ? null : "missing_message_id",
+    });
+  }
+
+  if (autoReplyEligible) {
+    try {
+      await sendSocialMessage({
+        conversation,
+        text: SOCIAL_AUTO_REPLY,
+        diagnosticRedactions: channel === "instagram" ? [text] : [],
+      });
+    } catch (error) {
+      if (channel === "instagram") {
+        const diagnostics = {
+          channel,
+          httpStatus: error.providerStatus || null,
+          metaErrorCode: error.metaErrorCode || error.code || null,
+          metaErrorType: error.metaErrorType || null,
+          metaErrorSubcode: error.metaErrorSubcode || null,
+          error: sanitizeDiagnosticMessage(error.message, [senderId, text]),
+        };
+        logInstagramDiagnostic("send_failed", diagnostics);
+        console.error("[IG-AUTO-REPLY] send failed", JSON.stringify(diagnostics));
+      } else {
+        console.error(`${channel} auto-reply failed:`, error.message);
+      }
+    }
+  }
 
   return { conversationId: conversation._id };
 };
@@ -156,7 +251,7 @@ export const recordSocialInbound = async ({
 /* Outbound IG / Messenger text — POST /{page-id}/messages with the
    workspace's Page token (pages_messaging / instagram_manage_messages).
    Meta's 24-hour standard messaging window is enforced. */
-export const sendSocialMessage = async ({ conversation, text, user }) => {
+export const sendSocialMessage = async ({ conversation, text, user, diagnosticRedactions = [] }) => {
   const clean = String(text || "").trim();
   if (!clean) {
     const error = new Error("Message text is required (attachments are WhatsApp-only)");
@@ -174,12 +269,36 @@ export const sendSocialMessage = async ({ conversation, text, user }) => {
   // Instagram: the Facebook-Page connection (verified, Siva's) goes through
   // the Page Send API below; otherwise use the Instagram-Login token.
   const igLogin = conversation.channel === "instagram" ? await resolveInstagramLogin() : null;
-  if (
-    igLogin?.token &&
-    !igLogin.connection.instagramLogin?.tokenInvalid &&
-    !resolveInstagramPage(igLogin.connection)
-  ) {
-    return sendViaInstagramLogin({ conversation, text: clean, user, token: igLogin.token });
+  const mappedPage = igLogin ? resolveInstagramPage(igLogin.connection) : null;
+  const usableInstagramLogin = Boolean(
+    igLogin?.token && !igLogin.connection.instagramLogin?.tokenInvalid
+  );
+  if (conversation.channel === "instagram") {
+    const scopes = igLogin?.connection?.scopes || [];
+    logInstagramDiagnostic("account_mapping", {
+      pageAccountMapped: Boolean(mappedPage?.igId),
+      pageIdPresent: Boolean(mappedPage?.pageId),
+      pageTokenAvailable: Boolean(mappedPage?.token),
+      pageMessagingPermission: scopes.length
+        ? scopes.includes("instagram_manage_messages") ? "granted" : "missing"
+        : "unknown",
+      instagramLoginTokenAvailable: usableInstagramLogin,
+      selectedPath: usableInstagramLogin && !mappedPage
+        ? "instagram_login"
+        : mappedPage
+          ? "facebook_page"
+          : "unavailable",
+      recipientIdPresent: Boolean(conversation.externalId),
+    });
+  }
+  if (usableInstagramLogin && !mappedPage) {
+    return sendViaInstagramLogin({
+      conversation,
+      text: clean,
+      user,
+      token: igLogin.token,
+      diagnosticRedactions,
+    });
   }
 
   const connection = await MetaConnection.getSingleton();
@@ -213,34 +332,70 @@ export const sendSocialMessage = async ({ conversation, text, user }) => {
     sentBy: user?._id || null,
   });
 
-  const { apiVersion } = getMetaConfig();
-  const res = await fetch(`https://graph.facebook.com/${apiVersion}/${pageId}/messages`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${pageToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      recipient: { id: conversation.externalId },
-      messaging_type: "RESPONSE",
-      message: { text: clean },
-    }),
-  });
-  const data = await res.json().catch(() => null);
+  let res;
+  let data;
+  try {
+    const { apiVersion } = getMetaConfig();
+    res = await fetch(`https://graph.facebook.com/${apiVersion}/${pageId}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${pageToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        recipient: { id: conversation.externalId },
+        messaging_type: "RESPONSE",
+        message: { text: clean },
+      }),
+    });
+    data = await res.json().catch(() => null);
 
-  if (!res.ok || data?.error) {
+    if (!res.ok || data?.error) {
+      const metaError = data?.error || null;
+      const error = new Error(explainMetaError(metaError, `Meta Send API failed (${res.status})`));
+      error.status = 400;
+      error.providerStatus = res.status;
+      error.metaErrorCode = metaError?.code || null;
+      error.metaErrorType = metaError?.type || null;
+      error.metaErrorSubcode = metaError?.error_subcode || null;
+      throw error;
+    }
+  } catch (error) {
     record.status = "failed";
     record.error = {
-      code: data?.error?.code ? String(data.error.code) : null,
+      code: error.metaErrorCode ? String(error.metaErrorCode) : null,
       title: "Send failed",
-      message: explainMetaError(data?.error, `Meta Send API failed (${res.status})`),
+      message: error.message,
     };
     await record.save();
-    const error = new Error(record.error.message);
-    error.status = 400;
+    if (conversation.channel === "instagram") {
+      logInstagramDiagnostic("send_failed", {
+        channel: "instagram",
+        path: "facebook_page",
+        httpStatus: error.providerStatus || null,
+        metaErrorCode: error.metaErrorCode || null,
+        metaErrorType: error.metaErrorType || null,
+        metaErrorSubcode: error.metaErrorSubcode || null,
+        apiVersion: getMetaConfig().apiVersion,
+        error: sanitizeDiagnosticMessage(error.message, [
+          pageId,
+          conversation.externalId,
+          clean,
+          ...diagnosticRedactions,
+        ]),
+      });
+    }
     throw error;
   }
 
   record.messageId = data?.message_id || null;
   record.status = "sent";
   await record.save();
+  if (conversation.channel === "instagram") {
+    logInstagramDiagnostic("send_succeeded", {
+      path: "facebook_page",
+      apiVersion: getMetaConfig().apiVersion,
+      httpStatus: res.status,
+      messageIdPresent: Boolean(data?.message_id),
+    });
+  }
 
   const now = new Date();
   conversation.lastOutboundAt = now;
@@ -261,7 +416,7 @@ const touchOutbound = async (conversation, text) => {
   await conversation.save();
 };
 
-const sendViaInstagramLogin = async ({ conversation, text, user, token }) => {
+const sendViaInstagramLogin = async ({ conversation, text, user, token, diagnosticRedactions = [] }) => {
   const record = await WhatsAppMessage.create({
     conversation: conversation._id,
     direction: "outbound",
@@ -274,10 +429,16 @@ const sendViaInstagramLogin = async ({ conversation, text, user, token }) => {
   });
 
   try {
-    const data = await sendInstagramLoginMessage(token, conversation.externalId, text);
+    const { data, status: httpStatus } = await sendInstagramLoginMessage(token, conversation.externalId, text);
     record.messageId = data?.message_id || null;
     record.status = "sent";
     await record.save();
+    logInstagramDiagnostic("send_succeeded", {
+      path: "instagram_login",
+      apiVersion: getMetaConfig().apiVersion,
+      httpStatus,
+      messageIdPresent: Boolean(data?.message_id),
+    });
   } catch (error) {
     record.status = "failed";
     record.error = { code: error.code ? String(error.code) : null, title: "Send failed", message: error.message };
@@ -288,6 +449,20 @@ const sendViaInstagramLogin = async ({ conversation, text, user, token }) => {
         { $set: { "instagramLogin.tokenInvalid": true, "instagramLogin.lastError": error.message } }
       );
     }
+    logInstagramDiagnostic("send_failed", {
+      channel: "instagram",
+      path: "instagram_login",
+      httpStatus: error.providerStatus || null,
+      metaErrorCode: error.code || null,
+      metaErrorType: error.metaErrorType || null,
+      metaErrorSubcode: error.metaErrorSubcode || null,
+      apiVersion: getMetaConfig().apiVersion,
+      error: sanitizeDiagnosticMessage(error.message, [
+        conversation.externalId,
+        text,
+        ...diagnosticRedactions,
+      ]),
+    });
     throw error;
   }
 

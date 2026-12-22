@@ -23,6 +23,7 @@ const { encryptToken } = await import("../services/meta/tokenVault.js");
 const wa = await import("../services/meta/whatsapp.service.js");
 const ig = await import("../services/meta/instagram.service.js");
 const inbox = await import("../services/meta/inbox.service.js");
+const { SOCIAL_AUTO_REPLY } = await import("../services/meta/autoReply.js");
 const ctl = await import("../controllers/whatsapp.controller.js");
 const meta = await import("../services/meta/meta.service.js");
 
@@ -64,29 +65,72 @@ const waPayload = (pn, from = "919800000001") => ({
   entry: [{ changes: [{ field: "messages", value: {
     metadata: { phone_number_id: pn, display_phone_number: "1" },
     contacts: [{ profile: { name: "Cust" } }],
-    messages: [{ id: `wamid.${pn}`, from, type: "image", timestamp: "1700000000", image: { id: "MEDIA1", mime_type: "image/jpeg", caption: "pic" } }],
+    messages: [{ id: `wamid.${pn}`, from, type: "image", timestamp: String(Math.floor(Date.now() / 1000)), image: { id: "MEDIA1", mime_type: "image/jpeg", caption: "pic" } }],
   } }] }],
 });
 
 test("WA webhook routes each number to its own workspace; unknown numbers dropped", async () => {
   stub(MetaConnection, "findOne", (f) => chain(f["whatsapp.phoneNumberId"] === "SARA_PN" ? { key: SARA } : null));
+  stub(MetaConnection, "getSingleton", async () => ({
+    key: SARA,
+    whatsapp: { phoneNumberId: "SARA_PN", encryptedToken: encryptToken("SARA_TOKEN") },
+  }));
   stub(MetaConnection, "updateOne", async () => ({}));
   stub(Msg, "exists", async () => null);
+  stub(Conv, "findById", async () => fakeConv());
   const seen = [];
   stub(Conv, "findOne", async () => (seen.push(["conv", ctx.getWorkspaceId()]), fakeConv()));
-  stub(Msg, "create", async (d) => (seen.push(["msg", ctx.getWorkspaceId(), d.meta]), d));
+  stub(Msg, "create", async (d) => {
+    if (d.direction === "inbound") seen.push(["msg", ctx.getWorkspaceId(), d.meta]);
+    return { ...d, save: async () => {} };
+  });
   stub(Lead, "updateOne", async () => ({}));
+  const calls = [];
+  graphMock(calls, () => ({ messages: [{ id: "wamid.reply" }] }));
 
   assert.equal(await wa.workspaceForPhoneNumberId("SIVA_PN"), SIVA);
   let r = await wa.processWebhookPayload(waPayload("SARA_PN"));
   assert.equal(r.messages, 1);
   assert.deepEqual(seen.map((s) => s[1]), [SARA, SARA], "written in Sara's workspace only");
   assert.equal(seen[1][2].mediaId, "MEDIA1", "media id kept for preview");
+  assert.equal(JSON.parse(calls[0].opts.body).text.body, SOCIAL_AUTO_REPLY);
 
   seen.length = 0;
   r = await wa.processWebhookPayload(waPayload("UNKNOWN_PN"));
   assert.equal(r.messages, 0);
   assert.equal(seen.length, 0, "never falls into Siva's workspace");
+});
+
+test("WhatsApp auto-replies once to identified inbound messages, never system or business-originated events", async () => {
+  const conversation = fakeConv();
+  const messageIds = new Set();
+  stub(MetaConnection, "findOne", () => chain({ key: "default", whatsapp: {} }));
+  stub(MetaConnection, "getSingleton", async () => ({ key: "default", whatsapp: {} }));
+  stub(MetaConnection, "updateOne", async () => ({}));
+  stub(Conv, "findOne", async () => conversation);
+  stub(Conv, "findById", async () => conversation);
+  stub(Msg, "exists", async ({ messageId }) => messageIds.has(messageId));
+  stub(Msg, "create", async (data) => {
+    if (data.direction === "inbound" && data.messageId) messageIds.add(data.messageId);
+    return { ...data, save: async () => {} };
+  });
+  stub(Lead, "updateOne", async () => ({}));
+  const calls = [];
+  graphMock(calls, () => ({ messages: [{ id: "wamid.reply" }] }));
+
+  const payload = waPayload("SIVA_PN");
+  await wa.processWebhookPayload(payload);
+  await wa.processWebhookPayload(payload);
+  assert.equal(calls.length, 1, "duplicate message ID does not send a second reply");
+  assert.equal(JSON.parse(calls[0].opts.body).text.body, SOCIAL_AUTO_REPLY);
+
+  const system = waPayload("SIVA_PN");
+  system.entry[0].changes[0].value.messages[0].type = "system";
+  await wa.processWebhookPayload(system);
+
+  const business = waPayload("SIVA_PN", "1");
+  await wa.processWebhookPayload(business);
+  assert.equal(calls.length, 1, "system and business-originated messages are not replied to");
 });
 
 test("Tenant WhatsApp uses its own DB token/number, never Siva's env", async () => {
@@ -165,23 +209,215 @@ const sign = (body) => "sha256=" + crypto.createHmac("sha256", process.env.META_
 
 test("Signed Messenger webhook lands in the Page owner's workspace", async () => {
   stub(MetaConnection, "findOne", (f) => chain(JSON.stringify(f).includes("SARA_PAGE") ? { key: SARA } : null));
+  stub(MetaConnection, "getSingleton", async () => ({
+    key: SARA,
+    facebookPage: { id: "SARA_PAGE", encryptedToken: encryptToken("SARA_PAGE_TOKEN") },
+  }));
   const health = [];
   stub(MetaConnection, "updateOne", async (f, u) => (health.push([f.key, Object.keys(u.$set)[0]]), {}));
-  stub(Msg, "exists", async () => null);
+  const messageIds = new Set();
+  stub(Msg, "exists", async ({ messageId }) => messageIds.has(messageId));
   const seen = [];
   stub(Conv, "findOne", async () => null);
   stub(Conv, "create", async (d) => (seen.push(ctx.getWorkspaceId()), fakeConv(d)));
-  stub(Msg, "create", async (d) => (seen.push(d.meta), d));
-  const payload = { object: "page", entry: [{ id: "SARA_PAGE", messaging: [{ sender: { id: "PSID9" }, timestamp: 1700000000000, message: { mid: "m.1", attachments: [{ type: "image", payload: { url: "https://cdn/x.jpg" } }] } }] }] };
+  stub(Msg, "create", async (d) => {
+    if (d.direction === "inbound") {
+      if (d.messageId) messageIds.add(d.messageId);
+      seen.push(d.meta);
+    }
+    return { ...d, save: async () => {} };
+  });
+  const calls = [];
+  graphMock(calls, () => ({ message_id: "mid.reply" }));
+  const payload = { object: "page", entry: [{ id: "SARA_PAGE", messaging: [{ sender: { id: "PSID9" }, timestamp: Date.now(), message: { mid: "m.1", attachments: [{ type: "image", payload: { url: "https://cdn/x.jpg" } }] } }] }] };
 
   assert.equal(wa.verifyWebhookSignature(Buffer.from(JSON.stringify(payload)), sign(JSON.stringify(payload))), true);
   let r = await ig.processWebhookPayload(payload, { trusted: false });
   assert.equal(r.messages, 0, "unsigned Messenger payload ignored");
   r = await ig.processWebhookPayload(payload, { trusted: true });
   assert.equal(r.messages, 1);
+  await ig.processWebhookPayload(payload, { trusted: true });
   assert.equal(seen[0], SARA);
   assert.equal(seen[1].attachments[0].url, "https://cdn/x.jpg");
   assert.deepEqual(health, [[SARA, "facebookPage.lastInboundAt"]], "webhook health on Sara's doc only");
+  assert.equal(calls.length, 1, "duplicate Messenger event does not send another reply");
+  assert.equal(JSON.parse(calls[0].opts.body).message.text, SOCIAL_AUTO_REPLY);
+
+  const echoAndRead = {
+    object: "page",
+    entry: [{ id: "SARA_PAGE", messaging: [
+      { sender: { id: "SARA_PAGE" }, message: { mid: "m.echo", text: "outgoing" } },
+      { sender: { id: "PSID9" }, read: { watermark: Date.now() } },
+    ] }],
+  };
+  await ig.processWebhookPayload(echoAndRead, { trusted: true });
+  assert.equal(calls.length, 1, "echo and read events do not send replies");
+});
+
+test("Instagram inbound webhook uses its existing Instagram send integration for the exact auto-reply", async () => {
+  const connection = {
+    key: SARA,
+    instagramLogin: { encryptedToken: encryptToken("SARA_IG_TOKEN") },
+  };
+  const messageIds = new Set();
+  stub(MetaConnection, "findOne", (f) => chain(JSON.stringify(f).includes("IGL_SARA") ? { key: SARA } : null));
+  stub(MetaConnection, "getSingleton", async () => connection);
+  stub(MetaConnection, "updateOne", async () => ({}));
+  stub(Conv, "findOne", async () => null);
+  stub(Conv, "create", async (data) => fakeConv(data));
+  stub(Msg, "exists", async ({ messageId }) => messageIds.has(messageId));
+  stub(Msg, "create", async (data) => {
+    if (data.direction === "inbound" && data.messageId) messageIds.add(data.messageId);
+    return { ...data, save: async () => {} };
+  });
+  const calls = [];
+  graphMock(calls, () => ({ message_id: "ig.reply" }));
+
+  const payload = {
+    object: "instagram",
+    entry: [{ id: "IGL_SARA", messaging: [{
+      sender: { id: "IGSID9" },
+      timestamp: Date.now(),
+      message: { mid: "ig.inbound", attachments: [{ type: "image", payload: { url: "https://cdn/image.jpg" } }] },
+    }] }],
+  };
+  await ig.processWebhookPayload(payload, { trusted: true });
+  await ig.processWebhookPayload(payload, { trusted: true });
+
+  const sends = calls.filter((call) => call.url.endsWith("/me/messages"));
+  assert.equal(sends.length, 1, "duplicate Instagram message ID does not send a second reply");
+  assert.match(sends[0].url, /^https:\/\/graph\.instagram\.com\/v[\d.]+\/me\/messages$/);
+  assert.equal(JSON.parse(sends[0].opts.body).message.text, SOCIAL_AUTO_REPLY);
+});
+
+test("Page-linked Instagram text DM replies after storage even if webhook health update fails", async () => {
+  const connection = {
+    key: SARA,
+    status: "connected",
+    scopes: ["instagram_manage_messages"],
+    facebookPage: { id: "SARA_PAGE", encryptedToken: encryptToken("SARA_PAGE_TOKEN") },
+    instagram: { id: "SARA_IG" },
+    instagramLogin: {},
+  };
+  const existingLead = {
+    _id: "lead-id",
+    name: "Instagram user 1234",
+    email: "",
+    phone: "",
+    requirement: "",
+    message: "",
+    save: async () => {},
+  };
+  const messageIds = new Set();
+  const records = [];
+  const logs = [];
+  const errors = [];
+  let failSend = false;
+  const customerText = "Hi Ready Tech, I’m interested in your CRM software. Please share the pricing and features.";
+  const originalInfo = console.info;
+  const originalError = console.error;
+  const originalDiagnostics = process.env.META_WEBHOOK_DIAGNOSTICS;
+  process.env.META_WEBHOOK_DIAGNOSTICS = "true";
+
+  stub(MetaConnection, "findOne", () => chain({ key: SARA }));
+  stub(MetaConnection, "getSingleton", async () => connection);
+  stub(MetaConnection, "updateOne", async () => {
+    throw new Error("health write failed for 123456789012");
+  });
+  stub(Lead, "findOne", async () => existingLead);
+  stub(Conv, "findOne", async () => null);
+  stub(Conv, "create", async (data) => fakeConv(data));
+  stub(Msg, "exists", async ({ messageId }) => messageIds.has(messageId));
+  stub(Msg, "create", async (data) => {
+    if (data.direction === "inbound" && data.messageId) messageIds.add(data.messageId);
+    const record = { ...data, save: async () => {} };
+    records.push(record);
+    return record;
+  });
+  console.info = (...args) => logs.push(args.join(" "));
+  console.error = (...args) => errors.push(args.join(" "));
+
+  const calls = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    if (opts.method !== "POST") {
+      return { ok: true, status: 200, json: async () => ({ name: "Customer" }) };
+    }
+
+    calls.push({ url: String(url), opts });
+    if (failSend) {
+      return {
+        ok: false,
+        status: 403,
+        json: async () => ({
+          error: {
+            code: 10,
+            message: `Denied recipient CUSTOMER_IGSID content "${customerText}" token EAAABCDEFGHIJKLMNOPQRSTU`,
+          },
+        }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ message_id: "ig.reply" }) };
+  };
+
+  try {
+    const payload = {
+      object: "instagram",
+      entry: [{
+        id: "SARA_IG",
+        messaging: [{
+          sender: { id: "CUSTOMER_IGSID" },
+          recipient: { id: "SARA_IG" },
+          timestamp: Date.now(),
+          message: { mid: "ig.text.inbound", text: customerText },
+        }],
+      }],
+    };
+
+    await ig.processWebhookPayload(payload, { trusted: true });
+    await ig.processWebhookPayload(payload, { trusted: true });
+    assert.equal(calls.length, 1, "duplicate webhook delivery does not send a second reply");
+    assert.match(calls[0].url, /graph\.facebook\.com\/v[\d.]+\/SARA_PAGE\/messages$/);
+    const request = JSON.parse(calls[0].opts.body);
+    assert.deepEqual(request.recipient, { id: "CUSTOMER_IGSID" });
+    assert.deepEqual(request.message, { text: SOCIAL_AUTO_REPLY });
+    assert.equal(records.find((record) => record.direction === "outbound").status, "sent");
+
+    failSend = true;
+    payload.entry[0].messaging[0].message.mid = "ig.text.failure";
+    await ig.processWebhookPayload(payload, { trusted: true });
+    const failed = records.filter((record) => record.direction === "outbound")[1];
+    assert.equal(failed.status, "failed");
+    assert.equal(failed.error.code, "10");
+
+    delete payload.entry[0].messaging[0].message.mid;
+    await ig.processWebhookPayload(payload, { trusted: true });
+    assert.equal(calls.length, 2, "message without a provider ID is not auto-replied");
+
+    payload.entry[0].messaging = [{
+      sender: { id: "SARA_IG" },
+      timestamp: Date.now(),
+      message: { mid: "ig.outbound", text: "outgoing echo", is_echo: true },
+    }];
+    await ig.processWebhookPayload(payload, { trusted: true });
+    assert.equal(calls.length, 2, "outgoing Instagram echoes are not auto-replied");
+
+    const diagnostics = [...logs, ...errors].join("\n");
+    assert.match(diagnostics, /"httpStatus":403/);
+    assert.match(diagnostics, /"metaErrorCode":10/);
+    assert.match(diagnostics, /"selectedPath":"facebook_page"/);
+    assert.match(diagnostics, /"pageMessagingPermission":"granted"/);
+    assert.match(diagnostics, /"messageIdPresent":true/);
+    assert.match(diagnostics, /"skipReason":"missing_message_id"/);
+    assert.match(diagnostics, /"direction":"outbound"/);
+    for (const secret of ["SARA_PAGE", "SARA_IG", "CUSTOMER_IGSID", "EAAABCDEFGHIJKLMNOPQRSTU", customerText, "123456789012"]) {
+      assert.equal(diagnostics.includes(secret), false, `diagnostics must redact ${secret}`);
+    }
+  } finally {
+    console.info = originalInfo;
+    console.error = originalError;
+    if (originalDiagnostics === undefined) delete process.env.META_WEBHOOK_DIAGNOSTICS;
+    else process.env.META_WEBHOOK_DIAGNOSTICS = originalDiagnostics;
+  }
 });
 
 test("Tenant's released IG account never falls back to Siva's workspace", async () => {

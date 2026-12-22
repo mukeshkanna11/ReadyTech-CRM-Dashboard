@@ -7,6 +7,7 @@ import useRtsVoice, { rtsLog } from "../hooks/useRtsVoice";
 import RtsAssistantPanel, { RtsWave } from "./RtsAssistantPanel";
 import { STATE_LABEL, isTamil, parseNavigation } from "./rtsCommands";
 import { askRts, isCanceled } from "./rtsAsk";
+import { isIntegrationLauncherPath } from "./integrationLauncherRoutes";
 
 /* ======================================================
    RTS AI ASSISTANT WIDGET (Siri-style)
@@ -22,11 +23,20 @@ import { askRts, isCanceled } from "./rtsAsk";
 
 const ERP_PATHS = /^\/(stocks|hr)(\/|$)/i;
 const SAFE_PATH = /^\/[a-z0-9/_-]*(\?[a-z0-9=&%+._-]*)?$/i;
+const COMPACT_LAUNCHER_PATHS = [
+  "/ai/content-generator",
+  "/ai/seo-tool",
+  "/ai/email-generator",
+  "/ai/customer-communication",
+  "/ai/sales-recommendations",
+];
 const isPhone = () => window.matchMedia?.("(max-width: 639px)").matches;
 
 export default function RtsAssistantWidget() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const useCompactMobilePosition = COMPACT_LAUNCHER_PATHS.includes(pathname);
+  const useIntegrationLauncherPosition = isIntegrationLauncherPath(pathname);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -217,8 +227,16 @@ export default function RtsAssistantWidget() {
           onClick={() => setOpen(true)}
           title={voice.phase === "wake" ? `RTS AI Assistant · ${STATE_LABEL.wake}` : "RTS AI Assistant"}
           aria-label="Open RTS AI Assistant"
-          className={`fixed z-40 flex items-center justify-center text-white transition rounded-full shadow-xl bottom-24 right-6 h-14 w-14 hover:scale-105 active:scale-95 ${
+          className={`fixed z-40 flex items-center justify-center text-white transition rounded-full shadow-xl h-14 w-14 hover:scale-105 active:scale-95 ${
             listening ? "scale-110" : ""
+          } ${
+            useIntegrationLauncherPosition
+              ? "top-[148px] right-4 bottom-auto max-[640px]:top-[140px] max-[640px]:right-2 max-[640px]:h-12 max-[640px]:w-12"
+              : `bottom-24 right-6 ${
+                  useCompactMobilePosition
+                    ? "max-[640px]:top-[144px] max-[640px]:right-4 max-[640px]:bottom-auto"
+                    : ""
+                }`
           }`}
         >
           {/* Siri-style glow: spinning colour ring + pulse while listening, slower while working */}

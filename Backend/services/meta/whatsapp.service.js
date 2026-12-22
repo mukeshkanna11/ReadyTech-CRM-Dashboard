@@ -16,6 +16,7 @@ import {
 import { getMetaConfig, explainMetaError } from "./meta.service.js";
 import { encryptToken, decryptToken } from "./tokenVault.js";
 import { metaKeyFor } from "../../models/MetaConnection.js";
+import { SOCIAL_AUTO_REPLY } from "./autoReply.js";
 
 /* =========================================================
    CONFIG
@@ -363,6 +364,21 @@ const processInboundMessage = async (message, contactProfile, metadata) => {
     { key: metaKeyFor() },
     { $set: { "whatsapp.lastInboundAt": timestamp } }
   );
+
+  if (
+    message.id &&
+    message.type !== "system" &&
+    phoneNumber !== normalizePhone(metadata?.display_phone_number)
+  ) {
+    try {
+      await sendTextMessage({
+        conversationId: conversation._id,
+        text: SOCIAL_AUTO_REPLY,
+      });
+    } catch (error) {
+      console.error("WhatsApp auto-reply failed:", error.message);
+    }
+  }
 
   return { conversationId: conversation._id };
 };

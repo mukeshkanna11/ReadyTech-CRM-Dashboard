@@ -7,6 +7,7 @@ import {
 import MailComposer from "./MailComposer";
 import RecordLinker, { LinkChips } from "./RecordLinker";
 import { mailApi, errorText, fmtDate, fmtFull, fmtSize, downloadAttachment, emailDocument } from "./mailApi";
+import IntegrationExperience from "../../../components/integrations/IntegrationExperience";
 
 /* =========================================================
    MAIL WORKSPACE — compose, sent mail, drafts, conversations
@@ -456,19 +457,18 @@ export default function MailWorkspace({ renderSettings }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Header */}
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="grid w-11 h-11 text-white shadow-sm rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 place-items-center shrink-0"><Mail size={20} /></div>
-        <div className="flex-1 min-w-0 space-y-1">
-          <h1 className="text-xl font-bold leading-tight text-slate-900">Mail Integration</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <ConnectionPill summary={summary} checking={checking} error={summaryError} />
-            {replySync && (
-              <span className="text-xs text-slate-500">{syncing ? "Checking your mailboxes…" : lastSynced ? `Inbox synced ${new Date(lastSynced).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Inbox sync pending"}</span>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <IntegrationExperience
+        provider="email"
+        statusSlot={<ConnectionPill summary={summary} checking={checking} error={summaryError} />}
+        statusDetail={replySync
+          ? syncing
+            ? "Checking your mailboxes…"
+            : lastSynced
+            ? `Inbox synced ${new Date(lastSynced).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+            : "Inbox sync pending"
+          : undefined}
+        actions={
+          <>
           <button onClick={refresh} disabled={syncing} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold bg-white border rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             title={replySync ? "Check your mailboxes for new email" : refreshedAt ? `Updated ${refreshedAt.toLocaleTimeString()}` : "Refresh"}>
             <RefreshCw size={15} className={syncing || checking || (list.loading && hasMailbox) ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Refresh"}
@@ -477,8 +477,9 @@ export default function MailWorkspace({ renderSettings }) {
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 shadow-sm rounded-xl hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
             <SquarePen size={16} /> Compose
           </button>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Email Settings — always visible */}
       {settingsEl}

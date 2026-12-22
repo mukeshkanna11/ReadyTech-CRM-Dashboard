@@ -23,6 +23,7 @@ import {
   subscribeMetaPage,
 } from "../../services/metaService";
 import WhatsAppConnection from "../../components/whatsapp/WhatsAppConnection";
+import IntegrationExperience from "../../components/integrations/IntegrationExperience";
 
 /* =========================================================
    META INTEGRATION
@@ -116,8 +117,11 @@ export default function MetaIntegration() {
 
   if (loading) {
     return (
-      <div className="p-6 text-sm text-slate-500">
-        Loading Meta integration...
+      <div className="space-y-6">
+        <IntegrationExperience provider="meta" statusDetail="Checking Meta connection settings…" />
+        <div className="p-6 text-sm text-slate-500">
+          Loading Meta integration...
+        </div>
       </div>
     );
   }
@@ -127,63 +131,70 @@ const config = status?.config || { configured: true, missingEnv: [] };
 
   return (
     <div className="space-y-6">
-      {/* ================= HEADER ================= */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Meta Integration</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            One centralized Meta connection shared by CRM, ERP and AI Content.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <StatusPill status={status?.status} connected={connected} />
-
-          {connected ? (
-            <>
-              <button
-                onClick={handleRefresh}
-                disabled={!!busy}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                <RefreshCw
-                  size={16}
-                  className={busy === "refresh" ? "animate-spin" : ""}
-                />
-                Refresh
-              </button>
-
-              {/* Re-runs the official Facebook Login for this workspace (new Page / permissions) */}
-              <button
-                onClick={handleConnect}
-                disabled={!!busy || !config?.configured}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                <Link2 size={16} />
-                {busy === "connect" ? "Redirecting..." : "Reconnect"}
-              </button>
-
-              <button
-                onClick={handleDisconnect}
-                disabled={!!busy}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-rose-600 rounded-xl hover:bg-rose-700 disabled:opacity-50"
-              >
-                <Unlink size={16} />
-                Disconnect
-              </button>
-            </>
-          ) : (
+      <IntegrationExperience
+        provider="meta"
+        connection={{
+          label: !config?.configured
+            ? "Configuration required"
+            : connected
+            ? "Connected"
+            : status?.status === "error"
+            ? "Connection error"
+            : "Not connected",
+          tone: !config?.configured
+            ? "warning"
+            : connected
+            ? "connected"
+            : status?.status === "error"
+            ? "error"
+            : "neutral",
+        }}
+        statusDetail={status?.lastSyncedAt
+          ? `Last synced ${formatDate(status.lastSyncedAt)}`
+          : status?.connectedAt
+          ? `Connected ${formatDate(status.connectedAt)}`
+          : undefined}
+        actions={connected ? (
+          <>
+            <button
+              onClick={handleRefresh}
+              disabled={!!busy}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={16}
+                className={busy === "refresh" ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
             <button
               onClick={handleConnect}
               disabled={!!busy || !config?.configured}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition border rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <Link2 size={16} />
-              {busy === "connect" ? "Redirecting..." : status?.token?.present ? "Reconnect Meta" : "Connect Meta"}
+              {busy === "connect" ? "Redirecting..." : "Reconnect"}
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              onClick={handleDisconnect}
+              disabled={!!busy}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-rose-600 rounded-xl hover:bg-rose-700 disabled:opacity-50"
+            >
+              <Unlink size={16} />
+              Disconnect
+            </button>
+          </>
+        ) : (
+          <button
+            onClick={handleConnect}
+            disabled={!!busy || !config?.configured}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <Link2 size={16} />
+            {busy === "connect" ? "Redirecting..." : status?.token?.present ? "Reconnect Meta" : "Connect Meta"}
+          </button>
+        )}
+      />
 
       {/* ================= CONFIG WARNING ================= */}
       {!config?.configured && (
@@ -330,29 +341,6 @@ const config = status?.config || { configured: true, missingEnv: [] };
 /* =========================================================
    UI HELPERS
 ========================================================= */
-function StatusPill({ status, connected }) {
-  const tone = connected
-    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : status === "error"
-    ? "bg-rose-50 text-rose-700 border-rose-200"
-    : "bg-slate-100 text-slate-600 border-slate-200";
-
-  const label = connected
-    ? "Connected"
-    : status === "error"
-    ? "Error"
-    : "Disconnected";
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${tone}`}
-    >
-      {connected ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-      {label}
-    </span>
-  );
-}
-
 function AssetCard({ icon: Icon, tone, title, connected, primary, rows }) {
   return (
     <div className="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">

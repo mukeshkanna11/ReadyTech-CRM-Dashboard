@@ -5,7 +5,12 @@ import {
   getDefaultWorkspaceId,
   runWithWorkspace,
 } from "../../utils/workspaceContext.js";
-import { workspaceForMetaAsset, recordSocialInbound } from "./inbox.service.js";
+import {
+  workspaceForMetaAsset,
+  recordSocialInbound,
+  sanitizeDiagnosticMessage,
+  logInstagramDiagnostic,
+} from "./inbox.service.js";
 
 /* =========================================================
    INSTAGRAM DM -> CRM LEAD
@@ -213,10 +218,34 @@ export const upsertLeadFromInstagram = async ({ senderId, text, sentAt }) => {
    Messenger). `trusted` = valid X-Hub-Signature-256: unsigned payloads
    keep the legacy default-workspace Instagram flow only.
 ================================================= */
-const toInboxEvents = (messaging = []) =>
-  messaging
-    .filter((m) => m.sender?.id && m.message && !m.message.is_echo && !m.message.is_deleted)
-    .map((m) => ({
+const toInboxEvents = (messaging = [], businessId, objectType) =>
+  messaging.flatMap((m) => {
+    const hasMessage = Boolean(m.message);
+    const isBusinessSender = Boolean(m.sender?.id && String(m.sender.id) === String(businessId));
+    const isEcho = Boolean(m.message?.is_echo);
+    const isDeleted = Boolean(m.message?.is_deleted);
+    const direction = isBusinessSender || isEcho ? "outbound" : hasMessage ? "inbound" : "system";
+    const skipReason = !m.sender?.id
+      ? "missing_sender"
+      : direction === "outbound"
+        ? "outbound_message"
+        : !hasMessage
+          ? "non_message_event"
+          : isDeleted
+            ? "deleted_message"
+            : null;
+
+    logInstagramDiagnostic("message_classification", {
+      objectType,
+      direction,
+      messageIdPresent: Boolean(m.message?.mid),
+      accepted: !skipReason,
+      skipReason,
+    });
+
+    if (skipReason) return [];
+
+    return [{
       senderId: String(m.sender.id),
       mid: m.message.mid || null,
       text: m.message.text || "",
@@ -224,7 +253,8 @@ const toInboxEvents = (messaging = []) =>
         .map((a) => ({ type: a.type || "file", url: a.payload?.url || null }))
         .filter((a) => a.url),
       sentAt: m.timestamp ? new Date(Number(m.timestamp)) : null,
-    }));
+    }];
+  });
 
 export const processWebhookPayload = async (payload, { trusted = false } = {}) => {
   const result = { messages: 0, created: 0, updated: 0, ignored: 0 };
@@ -252,7 +282,7 @@ export const processWebhookPayload = async (payload, { trusted = false } = {}) =
       continue;
     }
 
-    const events = toInboxEvents(entry.messaging);
+    const events = toInboxEvents(entry.messaging, entry.id, object);
     if (!events.length) {
       result.ignored += 1;
       continue;
@@ -275,7 +305,10 @@ export const processWebhookPayload = async (payload, { trusted = false } = {}) =
           if (r.skipped && !leadId) result.ignored += 1;
           else result.messages += 1;
         } catch (error) {
-          console.error(`${channel} inbound error:`, error.message);
+          console.error(`${channel} inbound error:`, sanitizeDiagnosticMessage(error.message, [
+            event.senderId,
+            event.text,
+          ]));
           result.ignored += 1;
         }
       }
